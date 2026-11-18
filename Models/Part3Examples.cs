@@ -153,13 +153,13 @@ public class BrowserHistoryEngine
 {
     public CustomStack<string> BackStack { get; } = new();
     public CustomStack<string> ForwardStack { get; } = new();
-    public string CurrentUrl { get; private set; } = "https://avaloniaui.net";
+    public string CurrentUrl { get; private set; } = "https://owuvideo.ru";
 
     public BrowserHistoryEngine()
     {
-        Visit("https://github.com");
-        Visit("https://learn.microsoft.com/dotnet");
-        Visit("https://habr.com/ru/articles/");
+        Visit("https://susu.ru");
+        Visit("https://yandex.ru/pogoda");
+        Visit("https://google.com/maps");
     }
 
     public void Visit(string url)
@@ -373,6 +373,9 @@ public class TrieAutocompleteEngine
         return results;
     }
 
+    /// <summary>Корень дерева — для отрисовки.</summary>
+    public TrieNode Root => _root;
+
     private void CollectWords(TrieNode node, StringBuilder currentPrefix, List<string> results)
     {
         if (node.IsEndOfWord)
@@ -410,14 +413,19 @@ public static class SerializedBinaryTree
     /// </summary>
     public static BinaryTreeNode? ParsePreOrder(string serialized)
     {
+        string s = serialized.Replace(" ", "").Trim();
+        if (s.Length == 0) throw new ArgumentException("Строка пустая.");
         int index = 0;
-        return ParseHelper(serialized.Trim(), ref index);
+        var root = ParseHelper(s, ref index);
+        if (index < s.Length)
+            throw new ArgumentException($"Лишние символы после позиции {index}: «{s.Substring(index)}».");
+        return root;
     }
 
     private static BinaryTreeNode? ParseHelper(string s, ref int idx)
     {
         if (idx >= s.Length)
-            return null;
+            throw new ArgumentException("Строка оборвалась: не хватает символов «*» для пустых поддеревьев.");
 
         char c = s[idx++];
         if (c == '*')

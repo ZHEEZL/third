@@ -61,18 +61,16 @@ public class CustomLinkedList
 
     public string FormatList()
     {
-        if (Head == null) return "[Пустой список]";
+        if (Head == null) return "NULL (пустой список)";
         var sb = new StringBuilder();
         var cur = Head;
         while (cur != null)
         {
             sb.Append($"[{cur.Value}]");
-            if (cur.Next != null)
-                sb.Append(" -> ");
-            else
-                sb.Append(" -> NULL");
+            sb.Append(" -> ");
             cur = cur.Next;
         }
+        sb.Append("NULL");
         return sb.ToString();
     }
 
@@ -191,6 +189,8 @@ public class CustomLinkedList
     /// </summary>
     public void RemoveAllNonUniqueStrict()
     {
+        // Частоты считаем по копии исходного списка: удаление узлов не должно влиять на подсчёт
+        var original = Clone();
         var dummy = new IntListNode(0, Head);
         var prev = dummy;
         var cur = Head;
@@ -198,7 +198,7 @@ public class CustomLinkedList
         while (cur != null)
         {
             int count = 0;
-            for (var p = Head; p != null; p = p.Next)
+            for (var p = original.Head; p != null; p = p.Next)
             {
                 if (p.Value == cur.Value) count++;
             }
@@ -252,16 +252,25 @@ public class CustomLinkedList
     }
 
     // ------------------------------------------------------------------------
-    // 6. Вставка в упорядоченный по неубыванию список L нового элемента E
-    // с сохранением упорядоченности
+    // 6. Вставка в непустой список L, упорядоченный по неубыванию, нового
+    // элемента E с сохранением упорядоченности
     // ------------------------------------------------------------------------
+    public bool IsSortedNonDecreasing()
+    {
+        for (var cur = Head; cur?.Next != null; cur = cur.Next)
+            if (cur.Value > cur.Next.Value) return false;
+        return true;
+    }
+
     public void InsertOrdered(int e)
     {
-        // Если список не отсортирован, предварительно упорядочим его по неубыванию
-        SortAscending();
+        if (Head == null)
+            throw new InvalidOperationException("Список L пуст — по условию он должен быть непустым.");
+        if (!IsSortedNonDecreasing())
+            throw new InvalidOperationException("Список L не упорядочен по неубыванию.");
 
         var newNode = new IntListNode(e);
-        if (Head == null || e <= Head.Value)
+        if (e <= Head.Value)
         {
             newNode.Next = Head;
             Head = newNode;
@@ -269,31 +278,11 @@ public class CustomLinkedList
         }
 
         var cur = Head;
-        while (cur.Next != null && cur.Next.Value < e)
+        while (cur.Next != null && cur.Next.Value <= e)
             cur = cur.Next;
 
         newNode.Next = cur.Next;
         cur.Next = newNode;
-    }
-
-    public void SortAscending()
-    {
-        if (Head == null || Head.Next == null) return;
-        bool swapped;
-        do
-        {
-            swapped = false;
-            var cur = Head;
-            while (cur.Next != null)
-            {
-                if (cur.Value > cur.Next.Value)
-                {
-                    (cur.Value, cur.Next.Value) = (cur.Next.Value, cur.Value);
-                    swapped = true;
-                }
-                cur = cur.Next;
-            }
-        } while (swapped);
     }
 
     // ------------------------------------------------------------------------
@@ -353,9 +342,16 @@ public class CustomLinkedList
     // ------------------------------------------------------------------------
     public void AppendList(CustomLinkedList listE)
     {
+        // Копируем узлы E (чтобы списки не делили узлы) и подвешиваем к хвосту L за один проход
+        IntListNode? tail = Head;
+        while (tail?.Next != null) tail = tail.Next;
+
         for (var cur = listE.Head; cur != null; cur = cur.Next)
         {
-            AddLast(cur.Value);
+            var node = new IntListNode(cur.Value);
+            if (tail == null) Head = node;
+            else tail.Next = node;
+            tail = node;
         }
     }
 
@@ -411,43 +407,37 @@ public class CustomLinkedList
 
     // ------------------------------------------------------------------------
     // 12. Обмен местами двух элементов списка, заданных пользователем
-    // (перестановка ссылок узлов для первых вхождений val1 и val2)
+    // (номерами позиций, начиная с 1) — перестановкой ссылок узлов
     // ------------------------------------------------------------------------
-    public bool SwapElements(int val1, int val2)
+    public void SwapAt(int pos1, int pos2)
     {
-        if (val1 == val2) return true;
+        int count = Count;
+        if (pos1 < 1 || pos1 > count || pos2 < 1 || pos2 > count)
+            throw new ArgumentOutOfRangeException(nameof(pos1), $"Позиции должны быть от 1 до {count}.");
+        if (pos1 == pos2) return;
+        if (pos1 > pos2) (pos1, pos2) = (pos2, pos1);
 
-        IntListNode? prevX = null, currX = Head;
-        while (currX != null && currX.Value != val1)
-        {
-            prevX = currX;
-            currX = currX.Next;
-        }
+        IntListNode? prevX = null, x = Head;
+        for (int i = 1; i < pos1; i++) { prevX = x; x = x!.Next; }
+        IntListNode? prevY = null, y = Head;
+        for (int i = 1; i < pos2; i++) { prevY = y; y = y!.Next; }
 
-        IntListNode? prevY = null, currY = Head;
-        while (currY != null && currY.Value != val2)
-        {
-            prevY = currY;
-            currY = currY.Next;
-        }
-
-        if (currX == null || currY == null)
-            return false;
-
-        if (prevX != null)
-            prevX.Next = currY;
-        else
-            Head = currY;
-
-        if (prevY != null)
-            prevY.Next = currX;
-        else
-            Head = currX;
-
-        IntListNode? temp = currY.Next;
-        currY.Next = currX.Next;
-        currX.Next = temp;
-
-        return true;
+        // перенаправляем входящие ссылки
+        if (prevX == null) Head = y; else prevX.Next = y;
+        prevY!.Next = x;            // prevY существует, т.к. pos2 > pos1 ≥ 1
+        // меняем исходящие ссылки (корректно и для соседних узлов)
+        (x!.Next, y!.Next) = (y.Next, x.Next);
     }
+
+    public int Count
+    {
+        get
+        {
+            int n = 0;
+            for (var cur = Head; cur != null; cur = cur.Next) n++;
+            return n;
+        }
+    }
+
+    public CustomLinkedList Clone() => new(ToList());
 }

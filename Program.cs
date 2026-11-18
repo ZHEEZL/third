@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Media;
 using System;
 
 namespace third;
@@ -12,6 +13,6 @@ class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .WithInterFont()
+            .With(new FontManagerOptions { DefaultFamilyName = "avares://third/Assets/Fonts#Roboto" })
             .LogToTrace();
 }

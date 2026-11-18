@@ -11,14 +11,12 @@ public class QueueNode<T>
     public T Value { get; set; }
     public QueueNode<T>? Next { get; set; }
 
-    public QueueNode(T value)
-    {
-        Value = value;
-    }
+    public QueueNode(T value) => Value = value;
 }
 
 /// <summary>
-/// Часть 2: Очередь (FIFO) на базе СВОЕГО односвязного списка с указателями на голову и хвост.
+/// Часть 2: очередь (FIFO) на базе СВОЕГО односвязного списка
+/// с указателями на голову (удаление) и хвост (вставка).
 /// </summary>
 public class CustomQueue<T>
 {
@@ -28,58 +26,52 @@ public class CustomQueue<T>
 
     public int Count => _count;
 
+    /// <summary>Вставка в хвост, O(1).</summary>
     public void Enqueue(T elem)
     {
-        var newNode = new QueueNode<T>(elem);
+        var node = new QueueNode<T>(elem);
         if (_tail == null)
-        {
-            _head = _tail = newNode;
-        }
+            _head = _tail = node;
         else
         {
-            _tail.Next = newNode;
-            _tail = newNode;
+            _tail.Next = node;
+            _tail = node;
         }
         _count++;
     }
 
+    /// <summary>Удаление из головы, O(1).</summary>
     public T Dequeue()
     {
         if (_head == null)
-            throw new InvalidOperationException("Очередь пуста (невозможно выполнить удаление).");
+            throw new InvalidOperationException("Очередь пуста.");
 
         T val = _head.Value;
         _head = _head.Next;
-        if (_head == null)
-            _tail = null;
-
+        if (_head == null) _tail = null;
         _count--;
         return val;
     }
 
+    /// <summary>Первый элемент, O(1).</summary>
     public T Peek()
     {
         if (_head == null)
-            throw new InvalidOperationException("Очередь пуста (невозможно просмотреть первый элемент).");
-
+            throw new InvalidOperationException("Очередь пуста.");
         return _head.Value;
     }
 
     public bool IsEmpty() => _head == null;
 
+    /// <summary>Печать от начала к концу, O(N).</summary>
     public string Print()
     {
-        if (_head == null)
-            return "[Очередь пуста]";
-
+        if (_head == null) return "очередь пуста";
         var sb = new StringBuilder();
-        var current = _head;
-        while (current != null)
+        for (var cur = _head; cur != null; cur = cur.Next)
         {
-            sb.Append(current.Value);
-            if (current.Next != null)
-                sb.Append(" -> ");
-            current = current.Next;
+            sb.Append(cur.Value);
+            if (cur.Next != null) sb.Append(' ');
         }
         return sb.ToString();
     }
@@ -93,177 +85,200 @@ public class CustomQueue<T>
     public List<T> ToList()
     {
         var list = new List<T>(_count);
-        var current = _head;
-        while (current != null)
-        {
-            list.Add(current.Value);
-            current = current.Next;
-        }
+        for (var cur = _head; cur != null; cur = cur.Next)
+            list.Add(cur.Value);
         return list;
     }
 }
 
-public class QueueBenchmarkResult
+public record QueueRow(int Index, string Command, string Operation, string CustomResult, string StdResult, bool IsError);
+
+public record QueueBenchmarkResult(string Group, string Name, int Ops, double ReadMs, double CustomMs, double StdMs)
 {
-    public string Category { get; set; } = "";
-    public string DatasetName { get; set; } = "";
-    public int OperationCount { get; set; }
-    public string Composition { get; set; } = "";
-    public double CustomQueueMs { get; set; }
-    public double StdQueueMs { get; set; }
-    public double DiffMs => Math.Round(Math.Abs(CustomQueueMs - StdQueueMs), 4);
-    public string RatioInfo => StdQueueMs > 0
-        ? $"{Math.Round(CustomQueueMs / StdQueueMs, 2)}x"
-        : "-";
+    public double DiffMs => Math.Abs(CustomMs - StdMs);
+    public double Ratio => Math.Min(CustomMs, StdMs) > 0 ? Math.Max(CustomMs, StdMs) / Math.Min(CustomMs, StdMs) : 1;
+    public string Faster => CustomMs <= StdMs ? "своя" : "Queue<T>";
 }
 
 public static class QueueCommandProcessor
 {
-    public static (string Log, double CustomMs, double StdMs) ExecuteAndCompare(
-        string rawInput,
-        CustomQueue<string> customQueue,
-        Queue<string> stdQueue,
-        bool verboseLog = true)
+    private static string OperationName(string token) => token switch
     {
-        var tokens = rawInput.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        var sb = new StringBuilder();
+        _ when token.StartsWith("1,", StringComparison.Ordinal) => $"вставка({token.Substring(2)})",
+        "2" => "удаление",
+        "3" => "начало",
+        "4" => "пустота?",
+        "5" => "печать",
+        _ => "?"
+    };
 
-        // 1. Замер своей очереди CustomQueue
-        var swCustom = Stopwatch.StartNew();
-        int step = 1;
+    /// <summary>Выполнение команд на СВОЕЙ очереди. results == null — режим замеров.</summary>
+    public static double RunCustom(string[] tokens, CustomQueue<string> q, List<(string Text, bool Err)>? results)
+    {
+        var sw = Stopwatch.StartNew();
         foreach (var token in tokens)
         {
-            if (token.StartsWith("1,"))
+            if (token.StartsWith("1,", StringComparison.Ordinal) && token.Length > 2)
             {
                 string elem = token.Substring(2);
-                customQueue.Enqueue(elem);
-                if (verboseLog)
-                    sb.AppendLine($"[{step}] 1,{elem} -> Вставка(\"{elem}\"): добавлен в конец очереди");
+                q.Enqueue(elem);
+                results?.Add(($"добавлен «{elem}»", false));
+                continue;
             }
-            else
+            switch (token)
             {
-                switch (token)
-                {
-                    case "2":
-                        if (customQueue.IsEmpty())
-                        {
-                            if (verboseLog) sb.AppendLine($"[{step}] 2 -> Удаление(): Очередь пуста!");
-                        }
-                        else
-                        {
-                            var removed = customQueue.Dequeue();
-                            if (verboseLog) sb.AppendLine($"[{step}] 2 -> Удаление(): извлечен первый элемент \"{removed}\"");
-                        }
-                        break;
-                    case "3":
-                        if (customQueue.IsEmpty())
-                        {
-                            if (verboseLog) sb.AppendLine($"[{step}] 3 -> Просмотр начала(): Очередь пуста!");
-                        }
-                        else
-                        {
-                            var first = customQueue.Peek();
-                            if (verboseLog) sb.AppendLine($"[{step}] 3 -> Просмотр начала(): первый элемент = \"{first}\"");
-                        }
-                        break;
-                    case "4":
-                        bool empty = customQueue.IsEmpty();
-                        if (verboseLog) sb.AppendLine($"[{step}] 4 -> Пустота(): {(empty ? "true (пуста)" : "false (не пуста)")}");
-                        break;
-                    case "5":
-                        string printed = customQueue.Print();
-                        if (verboseLog) sb.AppendLine($"[{step}] 5 -> Печать(): {printed}");
-                        break;
-                }
-            }
-            step++;
-        }
-        swCustom.Stop();
-
-        // 2. Замер стандартной очереди Queue<string>
-        var swStd = Stopwatch.StartNew();
-        foreach (var token in tokens)
-        {
-            if (token.StartsWith("1,"))
-            {
-                string elem = token.Substring(2);
-                stdQueue.Enqueue(elem);
-            }
-            else
-            {
-                switch (token)
-                {
-                    case "2":
-                        if (stdQueue.Count > 0) stdQueue.Dequeue();
-                        break;
-                    case "3":
-                        if (stdQueue.Count > 0) _ = stdQueue.Peek();
-                        break;
-                    case "4":
-                        _ = stdQueue.Count == 0;
-                        break;
-                    case "5":
-                        _ = stdQueue.Count == 0 ? "[Очередь пуста]" : string.Join(" -> ", stdQueue);
-                        break;
-                }
+                case "2":
+                    if (q.IsEmpty()) results?.Add(("очередь пуста", true));
+                    else { var v = q.Dequeue(); results?.Add(($"удалён «{v}»", false)); }
+                    break;
+                case "3":
+                    if (q.IsEmpty()) results?.Add(("очередь пуста", true));
+                    else { var v = q.Peek(); results?.Add(($"первый «{v}»", false)); }
+                    break;
+                case "4":
+                { bool e = q.IsEmpty(); results?.Add((e ? "true" : "false", false)); break; }
+                case "5":
+                { var p = q.Print(); results?.Add((p, false)); break; }
+                default:
+                    results?.Add(("неизвестная команда", true));
+                    break;
             }
         }
-        swStd.Stop();
-
-        return (sb.ToString(), swCustom.Elapsed.TotalMilliseconds, swStd.Elapsed.TotalMilliseconds);
+        sw.Stop();
+        return sw.Elapsed.TotalMilliseconds;
     }
 
-    public static List<QueueBenchmarkResult> RunBenchmarks(string tempFilePath)
+    /// <summary>Выполнение тех же команд на стандартной Queue&lt;T&gt;.</summary>
+    public static double RunStd(string[] tokens, Queue<string> q, List<(string Text, bool Err)>? results)
     {
-        var results = new List<QueueBenchmarkResult>();
-        var rng = new Random(123);
-
-        var configs = new (string Category, string Name, int Count, string Comp, Func<int, Random, string> Gen)[]
+        var sw = Stopwatch.StartNew();
+        foreach (var token in tokens)
         {
-            // Группа 1: Различные по длине (одинаковый сбалансированный состав)
-            ("1. Разная длина", "100 операций", 100, "50% Вставка, 40% Удал., 10% Просмотр", GenBalanced),
-            ("1. Разная длина", "1 000 операций", 1000, "50% Вставка, 40% Удал., 10% Просмотр", GenBalanced),
-            ("1. Разная длина", "10 000 операций", 10000, "50% Вставка, 40% Удал., 10% Просмотр", GenBalanced),
-            ("1. Разная длина", "50 000 операций", 50000, "50% Вставка, 40% Удал., 10% Просмотр", GenBalanced),
+            if (token.StartsWith("1,", StringComparison.Ordinal) && token.Length > 2)
+            {
+                string elem = token.Substring(2);
+                q.Enqueue(elem);
+                results?.Add(($"добавлен «{elem}»", false));
+                continue;
+            }
+            switch (token)
+            {
+                case "2":
+                    if (q.Count == 0) results?.Add(("очередь пуста", true));
+                    else { var v = q.Dequeue(); results?.Add(($"удалён «{v}»", false)); }
+                    break;
+                case "3":
+                    if (q.Count == 0) results?.Add(("очередь пуста", true));
+                    else { var v = q.Peek(); results?.Add(($"первый «{v}»", false)); }
+                    break;
+                case "4":
+                { bool e = q.Count == 0; results?.Add((e ? "true" : "false", false)); break; }
+                case "5":
+                {
+                    string p;
+                    if (q.Count == 0) p = "очередь пуста";
+                    else
+                    {
+                        var sb = new StringBuilder();
+                        foreach (var item in q)
+                        {
+                            if (sb.Length > 0) sb.Append(' ');
+                            sb.Append(item);
+                        }
+                        p = sb.ToString();
+                    }
+                    results?.Add((p, false));
+                    break;
+                }
+                default:
+                    results?.Add(("неизвестная команда", true));
+                    break;
+            }
+        }
+        sw.Stop();
+        return sw.Elapsed.TotalMilliseconds;
+    }
 
-            // Группа 2: Одинаковая длина (20 000 оп.), но различный состав (поиск макс. расхождения)
-            ("2. Одинаковая длина (20 000)", "Только проверка пустоты и начала (O(1) без аллокаций)", 20000, "5% Вставка, 95% Peek/IsEmpty", GenReadOnlyHeavy),
-            ("2. Одинаковая длина (20 000)", "Чередование 1 Вставка / 1 Удаление (размер <= 1)", 20000, "50% Вставка, 50% Удаление", GenPingPong),
-            ("2. Одинаковая длина (20 000)", "МАКС. РАСХОЖДЕНИЕ: Массовая вставка + частая печать (обход памяти)", 20000, "95% Вставка, 5% Печать (Cache locality vs Pointer chasing)", GenMaxDivergence),
+    /// <summary>Выполняет команды на обеих реализациях и собирает общий протокол.</summary>
+    public static (List<QueueRow> Rows, double CustomMs, double StdMs) ExecuteBoth(
+        string[] tokens, CustomQueue<string> cq, Queue<string> sq)
+    {
+        var rc = new List<(string, bool)>(tokens.Length);
+        var rs = new List<(string, bool)>(tokens.Length);
+        double cm = RunCustom(tokens, cq, rc);
+        double sm = RunStd(tokens, sq, rs);
+
+        var rows = new List<QueueRow>(tokens.Length);
+        for (int i = 0; i < tokens.Length; i++)
+            rows.Add(new QueueRow(i + 1, tokens[i], OperationName(tokens[i]), rc[i].Item1, rs[i].Item1, rc[i].Item2));
+        return (rows, cm, sm);
+    }
+
+    public const string GroupLength = "1) Различные по длине";
+    public const string GroupComposition = "2) Одинаковые по длине (200 000), разный состав";
+
+    public static List<QueueBenchmarkResult> RunBenchmarks(string tempFilePath, int repeats = 3)
+    {
+        const int same = 200_000;
+        var configs = new (string Group, string Name, int Count, Func<int, Random, string> Gen)[]
+        {
+            (GroupLength, "1 000 операций", 1_000, GenBalanced),
+            (GroupLength, "10 000 операций", 10_000, GenBalanced),
+            (GroupLength, "100 000 операций", 100_000, GenBalanced),
+            (GroupLength, "1 000 000 операций", 1_000_000, GenBalanced),
+
+            (GroupComposition, "Только просмотр начала и проверка пустоты", same, GenReadOnly),
+            (GroupComposition, "Вставка/удаление поочерёдно (длина ≤ 1)", same, GenPingPong),
+            (GroupComposition, "Только вставки", same, GenInsertOnly),
+            (GroupComposition, "Сначала все вставки, затем все удаления", same, GenFillThenDrain),
+            (GroupComposition, "Вставки + печать каждые 2 000 операций", same, GenInsertPrint),
         };
 
+        // Прогрев JIT для обеих реализаций
+        var warm = StackCommandProcessor.Tokenize(GenBalanced(5_000, new Random(1)) + GenInsertPrint(5_000, new Random(1)));
+        RunCustom(warm, new CustomQueue<string>(), null);
+        RunStd(warm, new Queue<string>(), null);
+
+        var rng = new Random(123);
+        var results = new List<QueueBenchmarkResult>();
         foreach (var cfg in configs)
         {
-            string data = cfg.Gen(cfg.Count, rng);
-            File.WriteAllText(tempFilePath, data);
-            string readData = File.ReadAllText(tempFilePath);
+            File.WriteAllText(tempFilePath, cfg.Gen(cfg.Count, rng));
 
-            var cq = new CustomQueue<string>();
-            var sq = new Queue<string>();
-
-            var (_, customMs, stdMs) = ExecuteAndCompare(readData, cq, sq, verboseLog: false);
-
-            results.Add(new QueueBenchmarkResult
+            double bestRead = double.MaxValue, bestC = double.MaxValue, bestS = double.MaxValue;
+            for (int r = 0; r < repeats; r++)
             {
-                Category = cfg.Category,
-                DatasetName = cfg.Name,
-                OperationCount = cfg.Count,
-                Composition = cfg.Comp,
-                CustomQueueMs = Math.Round(customMs, 4),
-                StdQueueMs = Math.Round(stdMs, 4)
-            });
+                var sw = Stopwatch.StartNew();
+                var tokens = StackCommandProcessor.Tokenize(File.ReadAllText(tempFilePath));
+                sw.Stop();
+                bestRead = Math.Min(bestRead, sw.Elapsed.TotalMilliseconds);
+
+                // Чередуем порядок, чтобы ни одна реализация не получала преимущества от «тёплого» GC
+                if (r % 2 == 0)
+                {
+                    bestC = Math.Min(bestC, RunCustom(tokens, new CustomQueue<string>(), null));
+                    bestS = Math.Min(bestS, RunStd(tokens, new Queue<string>(), null));
+                }
+                else
+                {
+                    bestS = Math.Min(bestS, RunStd(tokens, new Queue<string>(), null));
+                    bestC = Math.Min(bestC, RunCustom(tokens, new CustomQueue<string>(), null));
+                }
+            }
+            results.Add(new QueueBenchmarkResult(cfg.Group, cfg.Name, cfg.Count, bestRead, bestC, bestS));
         }
 
+        try { File.Delete(tempFilePath); } catch { /* не критично */ }
         return results;
     }
 
     private static string GenBalanced(int count, Random rng)
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(count * 6);
         for (int i = 0; i < count; i++)
         {
             int r = rng.Next(100);
-            if (r < 50) sb.Append($"1,val{i} ");
+            if (r < 50) sb.Append("1,v").Append(i).Append(' ');
             else if (r < 90) sb.Append("2 ");
             else if (r < 95) sb.Append("3 ");
             else sb.Append("4 ");
@@ -271,41 +286,47 @@ public static class QueueCommandProcessor
         return sb.ToString();
     }
 
-    private static string GenReadOnlyHeavy(int count, Random rng)
+    private static string GenReadOnly(int count, Random rng)
     {
-        var sb = new StringBuilder();
-        sb.Append("1,init ");
+        var sb = new StringBuilder(count * 2);
+        sb.Append("1,x ");
         for (int i = 1; i < count; i++)
-        {
-            int r = rng.Next(100);
-            if (r < 5) sb.Append($"1,v{i} ");
-            else if (r < 55) sb.Append("3 ");
-            else sb.Append("4 ");
-        }
+            sb.Append(rng.Next(2) == 0 ? "3 " : "4 ");
         return sb.ToString();
     }
 
     private static string GenPingPong(int count, Random rng)
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(count * 5);
         for (int i = 0; i < count; i++)
-        {
-            sb.Append((i % 2 == 0) ? $"1,x{i} " : "2 ");
-        }
+            sb.Append(i % 2 == 0 ? $"1,x{i} " : "2 ");
         return sb.ToString();
     }
 
-    private static string GenMaxDivergence(int count, Random rng)
+    private static string GenInsertOnly(int count, Random rng)
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(count * 8);
+        for (int i = 0; i < count; i++)
+            sb.Append("1,v").Append(i).Append(' ');
+        return sb.ToString();
+    }
+
+    private static string GenFillThenDrain(int count, Random rng)
+    {
+        var sb = new StringBuilder(count * 6);
+        int half = count / 2;
+        for (int i = 0; i < half; i++) sb.Append("1,v").Append(i).Append(' ');
+        for (int i = half; i < count; i++) sb.Append("2 ");
+        return sb.ToString();
+    }
+
+    private static string GenInsertPrint(int count, Random rng)
+    {
+        var sb = new StringBuilder(count * 8);
         for (int i = 0; i < count; i++)
         {
-            // Постоянно растим очередь и каждые 50 шагов вызываем обход Print (5),
-            // где связный список проигрывает массиву Queue<T> из-за аллокаций узлов и промахов кэша процессора
-            if (i % 50 == 49)
-                sb.Append("5 ");
-            else
-                sb.Append($"1,item{i} ");
+            if (i % 2000 == 1999) sb.Append("5 ");
+            else sb.Append("1,v").Append(i).Append(' ');
         }
         return sb.ToString();
     }

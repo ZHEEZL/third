@@ -19,8 +19,8 @@ public class StackNode<T>
 }
 
 /// <summary>
-/// Часть 1: Стек на базе СВОЕГО связного списка.
-/// Поддерживает операции: Push(elem), Pop(), Top(), isEmpty(), Print().
+/// Часть 1: стек на базе СВОЕГО односвязного списка (вершина = голова списка).
+/// Операции: Push(elem), Pop(), Top(), isEmpty(), Print().
 /// </summary>
 public class CustomStack<T>
 {
@@ -29,12 +29,14 @@ public class CustomStack<T>
 
     public int Count => _count;
 
+    /// <summary>O(1): новый узел становится головой списка.</summary>
     public void Push(T elem)
     {
         _head = new StackNode<T>(elem, _head);
         _count++;
     }
 
+    /// <summary>O(1): снимает голову списка.</summary>
     public T Pop()
     {
         if (_head == null)
@@ -46,29 +48,28 @@ public class CustomStack<T>
         return val;
     }
 
+    /// <summary>O(1): значение головы списка.</summary>
     public T Top()
     {
         if (_head == null)
             throw new InvalidOperationException("Стек пуст (невозможно выполнить Top).");
-
         return _head.Value;
     }
 
+    /// <summary>O(1).</summary>
     public bool IsEmpty() => _head == null;
 
+    /// <summary>O(N): элементы от вершины к дну.</summary>
     public string Print()
     {
         if (_head == null)
-            return "[Стек пуст]";
+            return "стек пуст";
 
         var sb = new StringBuilder();
-        var current = _head;
-        while (current != null)
+        for (var cur = _head; cur != null; cur = cur.Next)
         {
-            sb.Append(current.Value);
-            if (current.Next != null)
-                sb.Append(" -> ");
-            current = current.Next;
+            sb.Append(cur.Value);
+            if (cur.Next != null) sb.Append(' ');
         }
         return sb.ToString();
     }
@@ -79,177 +80,163 @@ public class CustomStack<T>
         _count = 0;
     }
 
-    /// <summary>
-    /// Возвращает элементы стека снизу вверх (для наглядной отрисовки стакана)
-    /// </summary>
+    /// <summary>Элементы снизу вверх (для отрисовки «стакана»).</summary>
     public List<T> ToBottomUpList()
     {
-        var list = new List<T>();
-        var current = _head;
-        while (current != null)
-        {
-            list.Add(current.Value);
-            current = current.Next;
-        }
+        var list = ToTopDownList();
         list.Reverse();
         return list;
     }
 
-    /// <summary>
-    /// Возвращает элементы стека сверху вниз (от вершины)
-    /// </summary>
+    /// <summary>Элементы сверху вниз (от вершины).</summary>
     public List<T> ToTopDownList()
     {
-        var list = new List<T>();
-        var current = _head;
-        while (current != null)
-        {
-            list.Add(current.Value);
-            current = current.Next;
-        }
+        var list = new List<T>(_count);
+        for (var cur = _head; cur != null; cur = cur.Next)
+            list.Add(cur.Value);
         return list;
     }
 }
 
-public class StackBenchmarkResult
+/// <summary>Строка протокола выполнения одной команды из input.txt.</summary>
+public record OpRow(int Index, string Command, string Operation, string Result, bool IsError = false);
+
+public record StackBenchmarkResult(string Name, int Ops, string Composition, double ReadMs, double ExecMs)
 {
-    public string DatasetName { get; set; } = "";
-    public int OperationCount { get; set; }
-    public string Composition { get; set; } = "";
-    public double ReadTimeMs { get; set; }
-    public double ExecutionTimeMs { get; set; }
-    public double TotalTimeMs => ReadTimeMs + ExecutionTimeMs;
+    public double TotalMs => ReadMs + ExecMs;
 }
 
 public static class StackCommandProcessor
 {
+    public static readonly char[] Separators = { ' ', '\t', '\r', '\n' };
+
+    public static string[] Tokenize(string raw) =>
+        raw.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>
-    /// Выполняет команды из строки формата input.txt:
-    /// 1,elem - Push(elem), 2 - Pop(), 3 - Top(), 4 - isEmpty(), 5 - Print()
+    /// Выполняет команды формата input.txt:
+    /// 1,elem — Push(elem), 2 — Pop(), 3 — Top(), 4 — isEmpty(), 5 — Print().
+    /// Если rows == null, протокол не собирается (режим замеров).
     /// </summary>
-    public static (string Log, double ExecMs) ExecuteCommands(
-        string rawInput,
-        CustomStack<string> stack,
-        bool verboseLog = true)
+    public static double Execute(string[] tokens, CustomStack<string> stack, List<OpRow>? rows)
     {
-        var sb = new StringBuilder();
         var sw = Stopwatch.StartNew();
-
-        var tokens = rawInput.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        int step = 1;
-
+        int i = 0;
         foreach (var token in tokens)
         {
-            if (token.StartsWith("1,"))
+            i++;
+            if (token.StartsWith("1,", StringComparison.Ordinal))
             {
                 string elem = token.Substring(2);
-                stack.Push(elem);
-                if (verboseLog)
-                    sb.AppendLine($"[{step}] 1,{elem} -> Push(\"{elem}\"): элемент добавлен на вершину стека");
-            }
-            else
-            {
-                switch (token)
+                if (elem.Length == 0)
                 {
-                    case "2":
-                        if (stack.IsEmpty())
-                        {
-                            if (verboseLog)
-                                sb.AppendLine($"[{step}] 2 -> Pop(): Стек пуст!");
-                        }
-                        else
-                        {
-                            var popped = stack.Pop();
-                            if (verboseLog)
-                                sb.AppendLine($"[{step}] 2 -> Pop(): извлечен элемент \"{popped}\"");
-                        }
-                        break;
-
-                    case "3":
-                        if (stack.IsEmpty())
-                        {
-                            if (verboseLog)
-                                sb.AppendLine($"[{step}] 3 -> Top(): Стек пуст!");
-                        }
-                        else
-                        {
-                            var top = stack.Top();
-                            if (verboseLog)
-                                sb.AppendLine($"[{step}] 3 -> Top(): вершина стека = \"{top}\"");
-                        }
-                        break;
-
-                    case "4":
-                        bool empty = stack.IsEmpty();
-                        if (verboseLog)
-                            sb.AppendLine($"[{step}] 4 -> isEmpty(): {(empty ? "true (пуст)" : "false (не пуст)")}");
-                        break;
-
-                    case "5":
-                        string printed = stack.Print();
-                        if (verboseLog)
-                            sb.AppendLine($"[{step}] 5 -> Print(): {printed}");
-                        break;
-
-                    default:
-                        if (verboseLog)
-                            sb.AppendLine($"[{step}] Неизвестная команда: {token}");
-                        break;
+                    rows?.Add(new OpRow(i, token, "Push", "ошибка: не указан элемент", true));
+                    continue;
                 }
+                stack.Push(elem);
+                rows?.Add(new OpRow(i, token, $"Push({elem})", $"добавлен «{elem}»"));
+                continue;
             }
-            step++;
-        }
 
+            switch (token)
+            {
+                case "1":
+                    rows?.Add(new OpRow(i, token, "Push", "ошибка: после 1 нужен «,элемент»", true));
+                    break;
+                case "2":
+                    if (stack.IsEmpty())
+                        rows?.Add(new OpRow(i, token, "Pop()", "стек пуст", true));
+                    else
+                    {
+                        string v = stack.Pop();
+                        rows?.Add(new OpRow(i, token, "Pop()", $"извлечён «{v}»"));
+                    }
+                    break;
+                case "3":
+                    if (stack.IsEmpty())
+                        rows?.Add(new OpRow(i, token, "Top()", "стек пуст", true));
+                    else
+                    {
+                        string v = stack.Top();
+                        rows?.Add(new OpRow(i, token, "Top()", $"вершина «{v}»"));
+                    }
+                    break;
+                case "4":
+                {
+                    bool empty = stack.IsEmpty();
+                    rows?.Add(new OpRow(i, token, "isEmpty()", empty ? "true" : "false"));
+                    break;
+                }
+                case "5":
+                {
+                    string p = stack.Print();
+                    rows?.Add(new OpRow(i, token, "Print()", p));
+                    break;
+                }
+                default:
+                    rows?.Add(new OpRow(i, token, "?", "неизвестная команда", true));
+                    break;
+            }
+        }
         sw.Stop();
-        return (sb.ToString(), sw.Elapsed.TotalMilliseconds);
+        return sw.Elapsed.TotalMilliseconds;
     }
 
-    public static List<StackBenchmarkResult> RunBenchmarks(string tempFilePath)
+    /// <summary>
+    /// Замеры для различных по размеру и составу наборов операций.
+    /// Каждый набор записывается в файл, затем считывается и выполняется.
+    /// Берётся минимум из нескольких повторов (после прогрева JIT).
+    /// </summary>
+    public static List<StackBenchmarkResult> RunBenchmarks(string tempFilePath, int repeats = 3)
     {
-        var results = new List<StackBenchmarkResult>();
-        var configs = new (string Name, int Count, string Composition, Func<int, Random, string> Gen)[]
+        var configs = new (string Name, int Count, string Comp, Func<int, Random, string> Gen)[]
         {
-            ("Малый (Пример из задания)", 8, "Смешанный базовый", (_, _) => "3 4 1,56 1,7 1,cat 2 5 4"),
-            ("Средний (1 000 оп., преобл. Push)", 1000, "80% Push, 10% Pop, 10% Top/IsEmpty", GeneratePushHeavy),
-            ("Средний (1 000 оп., сбаланс. Push/Pop)", 1000, "50% Push, 40% Pop, 10% Top/IsEmpty", GenerateBalanced),
-            ("Средний (1 000 оп., частый Print)", 1000, "60% Push, 20% Pop, 20% Print (O(N))", GeneratePrintHeavy),
-            ("Крупный (10 000 оп., сбаланс.)", 10000, "50% Push, 40% Pop, 10% Top/IsEmpty", GenerateBalanced),
-            ("Большой (50 000 оп., сбаланс.)", 50000, "50% Push, 40% Pop, 10% Top/IsEmpty", GenerateBalanced),
+            ("Пример из задания", 8, "смешанный", (_, _) => "3 4 1,56 1,7 1,cat 2 5 4"),
+            ("Малый", 1_000, "50% Push, 40% Pop, 10% Top/isEmpty", GenBalanced),
+            ("Средний", 10_000, "50% Push, 40% Pop, 10% Top/isEmpty", GenBalanced),
+            ("Большой", 100_000, "50% Push, 40% Pop, 10% Top/isEmpty", GenBalanced),
+            ("Очень большой", 1_000_000, "50% Push, 40% Pop, 10% Top/isEmpty", GenBalanced),
+            ("Только Push", 100_000, "100% Push", GenPushOnly),
+            ("Только чтение", 100_000, "1 Push, далее Top/isEmpty", GenReadOnly),
+            ("Push + Print", 100_000, "70% Push, 30% Pop, Print каждые 1000 оп.", GenPrintHeavy),
         };
 
+        // Прогрев JIT, чтобы первый замер не был завышен
+        Execute(Tokenize(GenBalanced(5_000, new Random(1))), new CustomStack<string>(), null);
+
         var rng = new Random(42);
+        var results = new List<StackBenchmarkResult>();
         foreach (var cfg in configs)
         {
-            string content = cfg.Gen(cfg.Count, rng);
-            File.WriteAllText(tempFilePath, content);
+            File.WriteAllText(tempFilePath, cfg.Gen(cfg.Count, rng));
 
-            var swRead = Stopwatch.StartNew();
-            string fileText = File.ReadAllText(tempFilePath);
-            swRead.Stop();
-
-            var testStack = new CustomStack<string>();
-            var (_, execMs) = ExecuteCommands(fileText, testStack, verboseLog: false);
-
-            results.Add(new StackBenchmarkResult
+            double bestRead = double.MaxValue, bestExec = double.MaxValue;
+            for (int r = 0; r < repeats; r++)
             {
-                DatasetName = cfg.Name,
-                OperationCount = cfg.Count,
-                Composition = cfg.Composition,
-                ReadTimeMs = Math.Round(swRead.Elapsed.TotalMilliseconds, 4),
-                ExecutionTimeMs = Math.Round(execMs, 4)
-            });
+                var sw = Stopwatch.StartNew();
+                string text = File.ReadAllText(tempFilePath);
+                var tokens = Tokenize(text);
+                sw.Stop();
+
+                double exec = Execute(tokens, new CustomStack<string>(), null);
+                bestRead = Math.Min(bestRead, sw.Elapsed.TotalMilliseconds);
+                bestExec = Math.Min(bestExec, exec);
+            }
+
+            results.Add(new StackBenchmarkResult(cfg.Name, cfg.Count, cfg.Comp, bestRead, bestExec));
         }
 
+        try { File.Delete(tempFilePath); } catch { /* не критично */ }
         return results;
     }
 
-    private static string GeneratePushHeavy(int count, Random rng)
+    private static string GenBalanced(int count, Random rng)
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(count * 6);
         for (int i = 0; i < count; i++)
         {
             int r = rng.Next(100);
-            if (r < 80) sb.Append($"1,{rng.Next(1, 1000)} ");
+            if (r < 50) sb.Append("1,").Append(rng.Next(1, 1000)).Append(' ');
             else if (r < 90) sb.Append("2 ");
             else if (r < 95) sb.Append("3 ");
             else sb.Append("4 ");
@@ -257,29 +244,31 @@ public static class StackCommandProcessor
         return sb.ToString();
     }
 
-    private static string GenerateBalanced(int count, Random rng)
+    private static string GenPushOnly(int count, Random rng)
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(count * 6);
         for (int i = 0; i < count; i++)
-        {
-            int r = rng.Next(100);
-            if (r < 50) sb.Append($"1,item{rng.Next(1, 1000)} ");
-            else if (r < 90) sb.Append("2 ");
-            else if (r < 95) sb.Append("3 ");
-            else sb.Append("4 ");
-        }
+            sb.Append("1,").Append(rng.Next(1, 1000)).Append(' ');
         return sb.ToString();
     }
 
-    private static string GeneratePrintHeavy(int count, Random rng)
+    private static string GenReadOnly(int count, Random rng)
     {
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(count * 2);
+        sb.Append("1,x ");
+        for (int i = 1; i < count; i++)
+            sb.Append(rng.Next(2) == 0 ? "3 " : "4 ");
+        return sb.ToString();
+    }
+
+    private static string GenPrintHeavy(int count, Random rng)
+    {
+        var sb = new StringBuilder(count * 6);
         for (int i = 0; i < count; i++)
         {
-            int r = rng.Next(100);
-            if (r < 60) sb.Append($"1,{rng.Next(1, 500)} ");
-            else if (r < 80) sb.Append("2 ");
-            else sb.Append("5 ");
+            if (i % 1000 == 999) sb.Append("5 ");
+            else if (rng.Next(100) < 70) sb.Append("1,").Append(rng.Next(1, 500)).Append(' ');
+            else sb.Append("2 ");
         }
         return sb.ToString();
     }
