@@ -104,11 +104,11 @@ public static class QueueCommandProcessor
 {
     private static string OperationName(string token) => token switch
     {
-        _ when token.StartsWith("1,", StringComparison.Ordinal) => $"вставка({token.Substring(2)})",
-        "2" => "удаление",
-        "3" => "начало",
-        "4" => "пустота?",
-        "5" => "печать",
+        _ when token.StartsWith("1,", StringComparison.Ordinal) => $"Enqueue({token.Substring(2)})",
+        "2" => "Dequeue()",
+        "3" => "Peek()",
+        "4" => "isEmpty()",
+        "5" => "Print()",
         _ => "?"
     };
 
@@ -129,7 +129,7 @@ public static class QueueCommandProcessor
             {
                 case "2":
                     if (q.IsEmpty()) results?.Add(("очередь пуста", true));
-                    else { var v = q.Dequeue(); results?.Add(($"удалён «{v}»", false)); }
+                    else { var v = q.Dequeue(); results?.Add(($"извлечён «{v}»", false)); }
                     break;
                 case "3":
                     if (q.IsEmpty()) results?.Add(("очередь пуста", true));
@@ -165,7 +165,7 @@ public static class QueueCommandProcessor
             {
                 case "2":
                     if (q.Count == 0) results?.Add(("очередь пуста", true));
-                    else { var v = q.Dequeue(); results?.Add(($"удалён «{v}»", false)); }
+                    else { var v = q.Dequeue(); results?.Add(($"извлечён «{v}»", false)); }
                     break;
                 case "3":
                     if (q.Count == 0) results?.Add(("очередь пуста", true));
@@ -227,11 +227,11 @@ public static class QueueCommandProcessor
             (GroupLength, "100 000 операций", 100_000, GenBalanced),
             (GroupLength, "1 000 000 операций", 1_000_000, GenBalanced),
 
-            (GroupComposition, "Только просмотр начала и проверка пустоты", same, GenReadOnly),
-            (GroupComposition, "Вставка/удаление поочерёдно (длина ≤ 1)", same, GenPingPong),
-            (GroupComposition, "Только вставки", same, GenInsertOnly),
-            (GroupComposition, "Сначала все вставки, затем все удаления", same, GenFillThenDrain),
-            (GroupComposition, "Вставки + печать каждые 2 000 операций", same, GenInsertPrint),
+            (GroupComposition, "Только Peek и isEmpty", same, GenReadOnly),
+            (GroupComposition, "Enqueue и Dequeue поочерёдно (длина ≤ 1)", same, GenPingPong),
+            (GroupComposition, "Только Enqueue", same, GenInsertOnly),
+            (GroupComposition, "Сначала все Enqueue, затем все Dequeue", same, GenFillThenDrain),
+            (GroupComposition, "Enqueue + Print каждые 2 000 операций", same, GenInsertPrint),
         };
 
         // Прогрев JIT для обеих реализаций

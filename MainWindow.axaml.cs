@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         _listsFile = Path.Combine(dir, "lists_input.txt");
         EnsureFile(_stackFile, "3 4 1,56 1,7 1,cat 2 5 4");
         EnsureFile(_rpnFile, "7 8 + 3 2 + /");
-        EnsureFile(_listsFile, "10 20 30 40\n50 60 70");
+        EnsureFile(_listsFile, "50 60 70 80");
 
         // Часть 1
         LoadFileInto(_stackFile, StackFileBox, StackFilePath);
@@ -634,32 +634,32 @@ public partial class MainWindow : Window
     private void OnQueueEnqueue(object? sender, RoutedEventArgs e)
     {
         string v = (QueueValueBox.Text ?? "").Trim();
-        if (v.Length == 0) { QueueDone("Введите элемент для вставки.", true); return; }
-        if (v.Contains(' ')) { QueueDone("Элемент не должен содержать пробелов.", true); return; }
+        if (v.Length == 0) { QueueDone("Введите элемент для Enqueue.", true); return; }
+        if (v.Contains(' ')) { QueueDone("Элемент не должен содержать пробелов (в файле пробел разделяет команды).", true); return; }
         _customQueue.Enqueue(v);
         _stdQueue.Enqueue(v);
-        QueueDone($"Вставка «{v}» в конец обеих очередей.");
+        QueueDone($"Enqueue({v}) — элемент «{v}» в конце обеих очередей.");
     }
 
     private void OnQueueDequeue(object? sender, RoutedEventArgs e)
     {
-        if (_customQueue.IsEmpty()) { QueueDone("Удаление: очередь пуста.", true); return; }
+        if (_customQueue.IsEmpty()) { QueueDone("Dequeue(): очередь пуста.", true); return; }
         string a = _customQueue.Dequeue();
         string b = _stdQueue.Dequeue();
-        QueueDone($"Удалён первый элемент: своя → «{a}», Queue<T> → «{b}»");
+        QueueDone($"Dequeue() → своя «{a}», Queue<T> «{b}»");
     }
 
     private void OnQueuePeek(object? sender, RoutedEventArgs e)
     {
-        if (_customQueue.IsEmpty()) { QueueDone("Начало очереди: очередь пуста.", true); return; }
-        QueueDone($"Первый элемент: своя → «{_customQueue.Peek()}», Queue<T> → «{_stdQueue.Peek()}»");
+        if (_customQueue.IsEmpty()) { QueueDone("Peek(): очередь пуста.", true); return; }
+        QueueDone($"Peek() → своя «{_customQueue.Peek()}», Queue<T> «{_stdQueue.Peek()}»");
     }
 
     private void OnQueueIsEmpty(object? sender, RoutedEventArgs e) =>
-        QueueDone($"Пустота: своя → {(_customQueue.IsEmpty() ? "true" : "false")}, Queue<T> → {(_stdQueue.Count == 0 ? "true" : "false")}");
+        QueueDone($"isEmpty() → своя {(_customQueue.IsEmpty() ? "true" : "false")}, Queue<T> {(_stdQueue.Count == 0 ? "true" : "false")}");
 
     private void OnQueuePrint(object? sender, RoutedEventArgs e) =>
-        QueueDone($"Печать: {_customQueue.Print()}");
+        QueueDone($"Print() → {_customQueue.Print()}");
 
     private void OnQueueClear(object? sender, RoutedEventArgs e)
     {
@@ -1405,7 +1405,7 @@ public partial class MainWindow : Window
 
     private async void OnListsOpenFile(object? sender, RoutedEventArgs e)
     {
-        var path = await PickTextFile("Файл с двумя списками");
+        var path = await PickTextFile("Файл со списком E");
         if (path == null) return;
         _listsFile = path;
         LoadFileInto(path, ListsFileBox, ListsFilePath);
@@ -1421,20 +1421,20 @@ public partial class MainWindow : Window
     {
         try
         {
+            // L — текущий список, из файла считывается только список E
             File.WriteAllText(_listsFile, ListsFileBox.Text ?? "");
             var lines = File.ReadAllLines(_listsFile).Where(l => l.Trim().Length > 0).ToArray();
-            if (lines.Length < 2)
-                throw new InvalidDataException("В файле должно быть две строки: список L и список E.");
+            if (lines.Length == 0)
+                throw new InvalidDataException("Файл пуст: в нём должен быть список E.");
 
-            _list = CustomLinkedList.FromString(lines[0]);
-            var listE = CustomLinkedList.FromString(lines[1]);
-            var l = Strs(_list);
+            var listE = CustomLinkedList.FromString(lines[0]);
+            var before = Strs(_list);
             var eItems = Strs(listE);
             _list.AppendList(listE);
             ListInitBox.Text = string.Join(" ", _list.ToList());
-            ListHistoryAdd("9. Дописать к L список E (из файла)", $"Из файла считаны L ({l.Count} эл.) и E ({eItems.Count} эл.).",
-                after: new[] { ("L из файла", l), ("E из файла", eItems), ("стало L + E", Strs(_list)) },
-                afterMarks: Enumerable.Range(l.Count, eItems.Count));
+            ListHistoryAdd("9. Дописать к L список E (из файла)", $"Из файла считан список E ({eItems.Count} эл.).",
+                before, new[] { ("E из файла", eItems), ("стало L + E", Strs(_list)) },
+                afterMarks: Enumerable.Range(before.Count, eItems.Count));
         }
         catch (Exception ex)
         {

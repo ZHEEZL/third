@@ -229,7 +229,7 @@
                     <StackPanel>
                         <TextBlock Classes="pageTitle" Text="Очередь: свой список и Queue&lt;T&gt;"/>
                         <TextBlock Classes="pageSub"
-                                   Text="Операции: 1,elem — вставка · 2 — удаление · 3 — просмотр начала · 4 — проверка на пустоту · 5 — печать. Все команды выполняются одновременно на своей очереди (связный список с head/tail) и на стандартном классе Queue&lt;T&gt;."/>
+                                   Text="Операции: 1,elem — Enqueue(elem) · 2 — Dequeue() · 3 — Peek() · 4 — isEmpty() · 5 — Print(). Все команды выполняются одновременно на своей очереди (связный список с head/tail) и на стандартном классе Queue&lt;T&gt;."/>
                     </StackPanel>
 
                     <Grid ColumnDefinitions="*,20,*">
@@ -237,17 +237,17 @@
                             <StackPanel Spacing="14">
                                 <TextBlock Classes="cardTitle" Text="Ручное управление"/>
                                 <StackPanel>
-                                    <TextBlock Classes="label" Text="Элемент для вставки"/>
+                                    <TextBlock Classes="label" Text="Элемент для Enqueue (число или слово)"/>
                                     <Grid ColumnDefinitions="*,Auto">
-                                        <TextBox x:Name="QueueValueBox" Text="56" Watermark="число или слово"/>
-                                        <Button Grid.Column="1" Classes="primary" Margin="8,0,0,0" Content="1 · Вставка" Click="OnQueueEnqueue"/>
+                                        <TextBox x:Name="QueueValueBox" Text="56" Watermark="например: 56 или cat"/>
+                                        <Button Grid.Column="1" Classes="primary" Margin="8,0,0,0" Content="1 · Enqueue" Click="OnQueueEnqueue"/>
                                     </Grid>
                                 </StackPanel>
                                 <WrapPanel>
-                                    <Button Classes="op" Margin="0,0,8,8" Content="2 · Удаление" Click="OnQueueDequeue"/>
-                                    <Button Classes="op" Margin="0,0,8,8" Content="3 · Начало" Click="OnQueuePeek"/>
-                                    <Button Classes="op" Margin="0,0,8,8" Content="4 · Пустота?" Click="OnQueueIsEmpty"/>
-                                    <Button Classes="op" Margin="0,0,8,8" Content="5 · Печать" Click="OnQueuePrint"/>
+                                    <Button Classes="op" Margin="0,0,8,8" Content="2 · Dequeue()" Click="OnQueueDequeue"/>
+                                    <Button Classes="op" Margin="0,0,8,8" Content="3 · Peek()" Click="OnQueuePeek"/>
+                                    <Button Classes="op" Margin="0,0,8,8" Content="4 · isEmpty()" Click="OnQueueIsEmpty"/>
+                                    <Button Classes="op" Margin="0,0,8,8" Content="5 · Print()" Click="OnQueuePrint"/>
                                     <Button Classes="ghost" Margin="0,0,8,8" Content="Очистить" Click="OnQueueClear"/>
                                 </WrapPanel>
                                 <Border x:Name="QueueResultBox" Classes="note">
@@ -559,9 +559,9 @@
                                 <Grid ColumnDefinitions="34,*" Margin="0,0,0,8">
                                     <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="9" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
                                     <StackPanel Grid.Column="1" Spacing="8">
-                                        <TextBlock Text="Дописать к списку L список E (оба считываются из файла: 1-я строка — L, 2-я — E)" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                        <TextBox x:Name="ListsFileBox" Classes="mono" AcceptsReturn="True" Height="58"
-                                                 Watermark="1-я строка — список L, 2-я строка — список E"/>
+                                        <TextBlock Text="Дописать к списку L список E (E считывается из файла)" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBox x:Name="ListsFileBox" Classes="mono" AcceptsReturn="True"
+                                                 Watermark="список E, числа через пробел"/>
                                         <TextBlock x:Name="ListsFilePath" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <Button Classes="ghost small" Content="Открыть файл…" Click="OnListsOpenFile"/>
@@ -616,7 +616,7 @@
             <ScrollViewer x:Name="PageTree" IsVisible="False">
                 <StackPanel Margin="28,24,28,32" Spacing="20">
                     <StackPanel>
-                        <TextBlock Classes="pageTitle" Text="Бинарное дерево из строки"/>
+                        <TextBlock Classes="pageTitle" Text="Бинарное дерево по префиксной записи"/>
                         <TextBlock Classes="pageSub"
                                    Text="Дерево задано прямым обходом (корень → левое → правое), символ * обозначает пустое поддерево (NULL). Пример из задания: ABD*G***CE**FH**J**."/>
                     </StackPanel>
