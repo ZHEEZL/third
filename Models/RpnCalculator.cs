@@ -150,7 +150,7 @@ public static class RpnCalculator
         {
             if (trace == null) return;
             trace.Add(new ShuntStep(++n, token, action,
-                string.Join(" ", ops.ToBottomUpList()),
+                string.Join(" ", ops.ToTopDownList()),
                 string.Join(" ", output)));
         }
 

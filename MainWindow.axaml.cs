@@ -320,7 +320,10 @@ public partial class MainWindow : Window
             StackRunTable.Child = table;
 
             RenderStack();
-            ShowResult(StackResultBox, StackResultText, $"Файл выполнен: {tokens.Length} команд. Справа — состояние стека после выполнения.");
+            // Итог выполнения файла показан в блоке выполнения, плашку ручного управления возвращаем в исходный вид
+            StackResultBox.ClearValue(Border.BackgroundProperty);
+            StackResultText.ClearValue(TextBlock.ForegroundProperty);
+            StackResultText.Text = "Результат операции появится здесь";
         }
         catch (Exception ex)
         {
@@ -334,7 +337,7 @@ public partial class MainWindow : Window
         StackBenchStatus.Text = "Выполняются замеры… (несколько секунд)";
         try
         {
-            string tmp = Path.Combine(Path.GetTempPath(), "stack_benchmark_input.txt");
+            string tmp = Path.Combine(AppContext.BaseDirectory, "stack_benchmark_input.txt");
             var results = await Task.Run(() => StackCommandProcessor.RunBenchmarks(tmp));
 
             var cells = results.Select(r => new Control[]
@@ -444,9 +447,9 @@ public partial class MainWindow : Window
                 Ui.Cell(s.StepNumber.ToString(), Ui.Muted),
                 Ui.Cell(s.Token, Ui.Accent, mono: true, bold: true),
                 Ui.Cell(s.ActionDescription, mono: true),
-                Ui.Cell(string.Join("  ", s.StackSnapshotBottomUp), mono: true)
+                Ui.Cell(string.Join("  ", Enumerable.Reverse(s.StackSnapshotBottomUp)), mono: true)
             }).ToList();
-            RpnStepsTable.Child = Ui.Table(new[] { "Шаг", "Токен", "Действие со стеком", "Стек (дно → вершина)" }, "50,70,2*,*", cells);
+            RpnStepsTable.Child = Ui.Table(new[] { "Шаг", "Токен", "Действие со стеком", "Стек (вершина → дно)" }, "50,70,2*,*", cells);
 
             RpnComplexityText.Text =
                 $"Для текущего выражения N = {res.TokenCount} токенов: {res.NumberCount} чисел, {res.BinaryCount} бинарных операций, {res.UnaryCount} функций.\n" +
@@ -524,7 +527,7 @@ public partial class MainWindow : Window
                 Ui.Cell(s.OpStack, mono: true),
                 Ui.Cell(s.Output, mono: true)
             }).ToList();
-            ShuntTable.Child = Ui.Table(new[] { "№", "Токен", "Действие", "Стек операций (дно → вершина)", "Выход" }, "45,70,1.6*,*,1.4*", cells);
+            ShuntTable.Child = Ui.Table(new[] { "№", "Токен", "Действие", "Стек операций (вершина → дно)", "Выход" }, "45,70,1.6*,*,1.4*", cells);
         }
         catch (Exception ex)
         {
@@ -722,7 +725,10 @@ public partial class MainWindow : Window
             QueueRunTable.Child = panel;
 
             RenderQueues();
-            ShowResult(QueueResultBox, QueueResultText, $"Файл выполнен: {tokens.Length} команд на обеих очередях.");
+            // Итог выполнения файла показан в блоке выполнения, плашку ручного управления возвращаем в исходный вид
+            QueueResultBox.ClearValue(Border.BackgroundProperty);
+            QueueResultText.ClearValue(TextBlock.ForegroundProperty);
+            QueueResultText.Text = "Результат операции появится здесь";
         }
         catch (Exception ex)
         {
@@ -736,7 +742,7 @@ public partial class MainWindow : Window
         QueueBenchStatus.Text = "Выполняются замеры… (около 10–20 секунд)";
         try
         {
-            string tmp = Path.Combine(Path.GetTempPath(), "queue_benchmark_input.txt");
+            string tmp = Path.Combine(AppContext.BaseDirectory, "queue_benchmark_input.txt");
             var results = await Task.Run(() => QueueCommandProcessor.RunBenchmarks(tmp));
 
             QueueBenchTables.Children.Clear();
@@ -871,7 +877,6 @@ public partial class MainWindow : Window
 
     private void OnPlaylistPrev(object? sender, RoutedEventArgs e) { _playlist.MovePrev(); RenderPlaylist(); }
     private void OnPlaylistNext(object? sender, RoutedEventArgs e) { _playlist.MoveNext(); RenderPlaylist(); }
-    private void OnPlaylistShuffle(object? sender, RoutedEventArgs e) { _playlist.Shuffle(); RenderPlaylist(); }
     private void OnPlaylistRemove(object? sender, RoutedEventArgs e) { _playlist.RemoveCurrent(); RenderPlaylist(); }
 
     private void OnPlaylistAdd(object? sender, RoutedEventArgs e)
@@ -1147,7 +1152,11 @@ public partial class MainWindow : Window
 
         if (!found)
         {
-            var miss = Ui.T($"буквы «{prefix[path.Count - 1]}» после «{prefix[..(path.Count - 1)]}» в дереве нет", 12, Ui.Danger);
+            char missing = prefix[path.Count - 1];
+            string text = path.Count == 1
+                ? $"ни одно слово не начинается на «{missing}»"
+                : $"после «{prefix[..(path.Count - 1)]}» нет буквы «{missing}»";
+            var miss = Ui.T(text, 12, Ui.Danger);
             Canvas.SetLeft(miss, pad + path.Count * colW);
             Canvas.SetTop(miss, pad + pos[^1].Y + 7);
             TrieCanvas.Children.Add(miss);
@@ -1200,8 +1209,13 @@ public partial class MainWindow : Window
 
     private static List<string> Strs(CustomLinkedList l) => l.ToList().Select(v => v.ToString()).ToList();
 
+    /// <summary>
+    /// Добавляет запись в историю. beforeMarks / afterMarks — индексы затронутых узлов (с нуля)
+    /// в цепочке «было» и в цепочке «стало»; removed — в «было» отмечены удалённые узлы (красным).
+    /// </summary>
     private void ListHistoryAdd(string title, string message, List<string>? before = null,
-        (string Label, List<string> Items)[]? after = null, bool error = false)
+        (string Label, List<string> Items)[]? after = null, bool error = false,
+        IEnumerable<int>? beforeMarks = null, IEnumerable<int>? afterMarks = null, bool removed = false)
     {
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(Ui.T(title, 13, error ? Ui.Danger : Ui.Text, FontWeight.SemiBold, wrap: true));
@@ -1210,13 +1224,15 @@ public partial class MainWindow : Window
         if (before != null)
         {
             panel.Children.Add(Ui.T("было", 11, Ui.Muted, FontWeight.Medium));
-            panel.Children.Add(Ui.Chain(before, "L", compact: true));
+            panel.Children.Add(Ui.Chain(before, "L", compact: true,
+                highlight: beforeMarks?.ToHashSet(), highlightColor: removed ? Ui.Danger : Ui.Accent));
         }
         if (after != null)
             foreach (var (label, items) in after)
             {
                 panel.Children.Add(Ui.T(label, 11, Ui.Muted, FontWeight.Medium));
-                panel.Children.Add(Ui.Chain(items, label.StartsWith("стало") ? "L" : label.Split(' ')[0], compact: true));
+                panel.Children.Add(Ui.Chain(items, label.StartsWith("стало") ? "L" : label.Split(' ')[0], compact: true,
+                    highlight: label.Contains("стало") ? afterMarks?.ToHashSet() : null));
             }
 
         ListHistory.Children.Insert(0, new Border
@@ -1230,8 +1246,13 @@ public partial class MainWindow : Window
         RenderList();
     }
 
-    /// <summary>Выполняет изменяющую операцию, фиксируя состояние «было / стало».</summary>
-    private void ListOp(string title, Func<string> action, bool needNonEmpty = true)
+    /// <summary>
+    /// Выполняет изменяющую операцию, фиксируя состояние «было / стало».
+    /// marks по спискам «было» и «стало» возвращает индексы узлов для подсветки.
+    /// </summary>
+    private void ListOp(string title, Func<string> action, bool needNonEmpty = true,
+        Func<List<string>, List<string>, (IEnumerable<int>? Before, IEnumerable<int>? After)>? marks = null,
+        bool removed = false)
     {
         var before = Strs(_list);
         if (needNonEmpty && _list.IsEmpty)
@@ -1242,7 +1263,13 @@ public partial class MainWindow : Window
         try
         {
             string msg = action();
-            ListHistoryAdd(title, msg, before, new[] { ("стало", Strs(_list)) });
+            var after = Strs(_list);
+            // если список не изменился, ничего не подсвечиваем
+            IEnumerable<int>? beforeMarks = null, afterMarks = null;
+            if (marks != null && !before.SequenceEqual(after))
+                (beforeMarks, afterMarks) = marks(before, after);
+            ListHistoryAdd(title, msg, before, new[] { ("стало", after) },
+                beforeMarks: beforeMarks, afterMarks: afterMarks, removed: removed);
         }
         catch (Exception ex)
         {
@@ -1284,13 +1311,16 @@ public partial class MainWindow : Window
     private void OnListHistoryClear(object? sender, RoutedEventArgs e) => ListHistory.Children.Clear();
 
     private void OnFn1(object? sender, RoutedEventArgs e) =>
-        ListOp("1. Переворот списка", () => { _list.Reverse(); return "Ссылки Next развёрнуты в обратную сторону."; }, needNonEmpty: false);
+        ListOp("1. Переворот списка", () => { _list.Reverse(); return "Ссылки Next развёрнуты в обратную сторону."; }, needNonEmpty: false,
+            marks: (before, after) => (null, Enumerable.Range(0, after.Count)));
 
     private void OnFn2a(object? sender, RoutedEventArgs e) =>
-        ListOp("2. Последний элемент → в начало", () => { _list.MoveLastToFirst(); return ""; });
+        ListOp("2. Последний элемент → в начало", () => { _list.MoveLastToFirst(); return ""; },
+            marks: (before, after) => (new[] { before.Count - 1 }, new[] { 0 }));
 
     private void OnFn2b(object? sender, RoutedEventArgs e) =>
-        ListOp("2. Первый элемент → в конец", () => { _list.MoveFirstToLast(); return ""; });
+        ListOp("2. Первый элемент → в конец", () => { _list.MoveFirstToLast(); return ""; },
+            marks: (before, after) => (new[] { 0 }, new[] { before.Count - 1 }));
 
     private void OnFn3(object? sender, RoutedEventArgs e)
     {
@@ -1300,45 +1330,78 @@ public partial class MainWindow : Window
     }
 
     private void OnFn4a(object? sender, RoutedEventArgs e) =>
-        ListOp("4. Удаление неуникальных (оставить по одному)", () => { _list.RemoveDuplicatesKeepFirst(); return "Повторные вхождения удалены, первые вхождения остались."; }, false);
+        ListOp("4. Удаление неуникальных (оставить по одному)", () => { _list.RemoveDuplicatesKeepFirst(); return "Повторные вхождения удалены, первые вхождения остались."; }, false,
+            marks: (before, after) => (Enumerable.Range(0, before.Count).Where(i => before.IndexOf(before[i]) < i), null),
+            removed: true);
 
     private void OnFn4b(object? sender, RoutedEventArgs e) =>
-        ListOp("4. Удаление неуникальных (все повторяющиеся)", () => { _list.RemoveAllNonUniqueStrict(); return "Удалены все значения, встречавшиеся более одного раза."; }, false);
+        ListOp("4. Удаление неуникальных (все повторяющиеся)", () => { _list.RemoveAllNonUniqueStrict(); return "Удалены все значения, встречавшиеся более одного раза."; }, false,
+            marks: (before, after) => (Enumerable.Range(0, before.Count).Where(i => before.Count(v => v == before[i]) > 1), null),
+            removed: true);
 
-    private void OnFn5(object? sender, RoutedEventArgs e) =>
+    private void OnFn5(object? sender, RoutedEventArgs e)
+    {
+        int x = 0;
         ListOp("5. Вставка списка в себя после x", () =>
         {
-            int x = ReadInt(Fn5X, "x");
+            x = ReadInt(Fn5X, "x");
             return _list.InsertSelfAfterFirstX(x)
                 ? $"Копия L вставлена после первого вхождения {x}."
                 : throw new InvalidOperationException($"Число {x} не найдено — список не изменился.");
+        }, marks: (before, after) =>
+        {
+            // k — первое x; в «стало» за ним идёт вставленная копия k+1 … k+n
+            int k = before.IndexOf(x.ToString());
+            return (new[] { k }, Enumerable.Range(k, before.Count + 1));
         });
+    }
 
-    private void OnFn6(object? sender, RoutedEventArgs e) =>
+    private void OnFn6(object? sender, RoutedEventArgs e)
+    {
+        int v = 0;
         ListOp("6. Вставка E в упорядоченный список", () =>
         {
-            int v = ReadInt(Fn6E, "E");
+            v = ReadInt(Fn6E, "E");
             _list.InsertOrdered(v);
             return $"Элемент {v} вставлен с сохранением неубывания.";
+        }, marks: (before, after) =>
+        {
+            // E встаёт в начало, если E ≤ первого, иначе после всех элементов ≤ E
+            int pos = v <= int.Parse(before[0]) ? 0 : before.Count(s => int.Parse(s) <= v);
+            return (null, new[] { pos });
         });
+    }
 
-    private void OnFn7(object? sender, RoutedEventArgs e) =>
+    private void OnFn7(object? sender, RoutedEventArgs e)
+    {
+        int v = 0;
         ListOp("7. Удаление всех элементов E", () =>
         {
-            int v = ReadInt(Fn7E, "E");
+            v = ReadInt(Fn7E, "E");
             int removed = _list.RemoveAll(v);
             return removed > 0 ? $"Удалено элементов {v}: {removed}." : $"Элементов {v} в списке нет.";
-        }, false);
+        }, false,
+            marks: (before, after) => (Enumerable.Range(0, before.Count).Where(i => before[i] == v.ToString()), null),
+            removed: true);
+    }
 
-    private void OnFn8(object? sender, RoutedEventArgs e) =>
+    private void OnFn8(object? sender, RoutedEventArgs e)
+    {
+        int v = 0;
         ListOp("8. Вставка F перед первым E", () =>
         {
             int f = ReadInt(Fn8F, "F");
-            int v = ReadInt(Fn8E, "E");
+            v = ReadInt(Fn8E, "E");
             return _list.InsertBeforeFirst(v, f)
                 ? $"{f} вставлен перед первым вхождением {v}."
                 : throw new InvalidOperationException($"Элемент {v} не входит в L — вставка не выполнена.");
-        }, false);
+        }, false, marks: (before, after) =>
+        {
+            // k — первое E; в «стало» на месте k стоит вставленный F
+            int k = before.IndexOf(v.ToString());
+            return (new[] { k }, new[] { k });
+        });
+    }
 
     private async void OnListsOpenFile(object? sender, RoutedEventArgs e)
     {
@@ -1370,7 +1433,8 @@ public partial class MainWindow : Window
             _list.AppendList(listE);
             ListInitBox.Text = string.Join(" ", _list.ToList());
             ListHistoryAdd("9. Дописать к L список E (из файла)", $"Из файла считаны L ({l.Count} эл.) и E ({eItems.Count} эл.).",
-                after: new[] { ("L из файла", l), ("E из файла", eItems), ("стало L + E", Strs(_list)) });
+                after: new[] { ("L из файла", l), ("E из файла", eItems), ("стало L + E", Strs(_list)) },
+                afterMarks: Enumerable.Range(l.Count, eItems.Count));
         }
         catch (Exception ex)
         {
@@ -1386,10 +1450,15 @@ public partial class MainWindow : Window
             var before = Strs(_list);
             var second = _list.SplitByFirst(x);
             bool found = !second.IsEmpty || _list.ToList().Contains(x);
+            var l1 = Strs(_list);
+            // первое x в «было» и последний узел L1 (это x); если список не изменился, не подсвечиваем
+            bool changed = found && !before.SequenceEqual(l1);
             ListHistoryAdd("10. Разбиение по первому вхождению",
                 found ? $"Список разрезан после первого вхождения {x}. L1 остаётся текущим списком L."
                       : $"Числа {x} нет: первый список не изменился, второй пуст.",
-                before, new[] { ("L1 (стало)", Strs(_list)), ("L2", Strs(second)) });
+                before, new[] { ("L1 (стало)", l1), ("L2", Strs(second)) },
+                beforeMarks: changed ? new[] { before.IndexOf(x.ToString()) } : null,
+                afterMarks: changed ? new[] { l1.Count - 1 } : null);
         }
         catch (Exception ex)
         {
@@ -1398,16 +1467,20 @@ public partial class MainWindow : Window
     }
 
     private void OnFn11(object? sender, RoutedEventArgs e) =>
-        ListOp("11. Удвоение списка", () => { _list.DuplicateSelf(); return "В конец приписана копия списка."; }, false);
+        ListOp("11. Удвоение списка", () => { _list.DuplicateSelf(); return "В конец приписана копия списка."; }, false,
+            marks: (before, after) => (null, Enumerable.Range(before.Count, before.Count)));
 
-    private void OnFn12(object? sender, RoutedEventArgs e) =>
+    private void OnFn12(object? sender, RoutedEventArgs e)
+    {
+        int a = 0, b = 0;
         ListOp("12. Обмен двух элементов", () =>
         {
-            int a = ReadInt(Fn12A, "№1");
-            int b = ReadInt(Fn12B, "№2");
+            a = ReadInt(Fn12A, "№1");
+            b = ReadInt(Fn12B, "№2");
             _list.SwapAt(a, b);
             return a == b ? "Номера совпадают — список не изменился." : $"Узлы №{a} и №{b} поменялись местами (переставлены ссылки).";
-        });
+        }, marks: (before, after) => (new[] { a - 1, b - 1 }, new[] { a - 1, b - 1 }));
+    }
 
     // =====================================================================
     // ЧАСТЬ 4. БИНАРНОЕ ДЕРЕВО

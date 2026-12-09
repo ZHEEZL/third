@@ -94,8 +94,12 @@ public static class Ui
 
     public static TextBlock Placeholder(string text) => T(text, 13, "#94A3B8");
 
-    /// <summary>Цепочка узлов списка: [a] → [b] → … → NULL.</summary>
-    public static Control Chain(IReadOnlyList<string> items, string? headLabel = "L", int max = 60, bool compact = false)
+    /// <summary>
+    /// Цепочка узлов списка: [a] → [b] → … → NULL.
+    /// highlight — индексы узлов (с нуля), которые выделяются цветом highlightColor.
+    /// </summary>
+    public static Control Chain(IReadOnlyList<string> items, string? headLabel = "L", int max = 60, bool compact = false,
+        ICollection<int>? highlight = null, string highlightColor = Accent)
     {
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
         if (headLabel != null)
@@ -106,7 +110,9 @@ public static class Ui
         int shown = Math.Min(items.Count, max);
         for (int i = 0; i < shown; i++)
         {
-            var node = Node(items[i], minWidth: compact ? 30 : 44, fontSize: compact ? 12 : 14);
+            bool hl = highlight != null && highlight.Contains(i);
+            var node = Node(items[i], highlight: hl, minWidth: compact ? 30 : 44, fontSize: compact ? 12 : 14,
+                bg: hl ? highlightColor : null, border: hl ? highlightColor : null);
             if (compact) node.Padding = new Thickness(7, 3);
             node.Margin = new Thickness(0, 3);
             wrap.Children.Add(node);

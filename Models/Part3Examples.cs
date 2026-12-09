@@ -98,37 +98,6 @@ public class DoublyLinkedPlaylist
         return true;
     }
 
-    public void Shuffle()
-    {
-        if (Count <= 1) return;
-
-        var nodes = new List<PlaylistNode>();
-        var cur = Head;
-        while (cur != null)
-        {
-            nodes.Add(cur);
-            cur = cur.Next;
-        }
-
-        var rng = new Random();
-        for (int i = nodes.Count - 1; i > 0; i--)
-        {
-            int j = rng.Next(i + 1);
-            (nodes[i], nodes[j]) = (nodes[j], nodes[i]);
-        }
-
-        // Пересобираем ссылки двусвязного списка
-        Head = nodes[0];
-        Head.Prev = null;
-        for (int i = 0; i < nodes.Count; i++)
-        {
-            nodes[i].Prev = i > 0 ? nodes[i - 1] : null;
-            nodes[i].Next = i < nodes.Count - 1 ? nodes[i + 1] : null;
-        }
-        Tail = nodes[^1];
-        Current = Head;
-    }
-
     public List<(string Text, bool IsCurrent)> GetSnapshot()
     {
         var list = new List<(string, bool)>();
