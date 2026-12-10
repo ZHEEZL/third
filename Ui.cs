@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 
 namespace third;
 
@@ -15,17 +16,35 @@ public static class Ui
     private static readonly Dictionary<string, IBrush> BrushCache = new();
     public static readonly FontFamily Mono = new("avares://third/Assets/Fonts#Roboto");
 
-    public const string Text = "#0F172A";
-    public const string Muted = "#64748B";
-    public const string Line = "#E3E7EF";
-    public const string Accent = "#4F46E5";
-    public const string AccentDark = "#3730A3";
-    public const string AccentSoft = "#EEF2FF";
-    public const string Danger = "#B91C1C";
-    public const string DangerSoft = "#FEF2F2";
-    public const string Success = "#047857";
-    public const string Warn = "#B45309";
-    public const string WarnSoft = "#FEF3C7";
+    public static bool IsDark => Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+
+    public static string Text => IsDark ? "#F1F5F9" : "#0F172A";
+    public static string Muted => IsDark ? "#94A3B8" : "#64748B";
+    public static string MutedLight => IsDark ? "#64748B" : "#94A3B8";
+    public static string Line => IsDark ? "#263248" : "#E3E7EF";
+    public static string LineWell => IsDark ? "#2D3A52" : "#E8ECF2";
+    public static string Surface => IsDark ? "#161F30" : "#FFFFFF";
+    public static string WellBg => IsDark ? "#1E293B" : "#F8FAFC";
+    public static string HeaderText => IsDark ? "#CBD5E1" : "#475569";
+    public static string Accent => IsDark ? "#6366F1" : "#4F46E5";
+    public static string AccentDark => IsDark ? "#A5B4FC" : "#3730A3";
+    public static string AccentSoft => IsDark ? "#1E2547" : "#EEF2FF";
+    public static string Danger => IsDark ? "#F87171" : "#B91C1C";
+    public static string DangerSoft => IsDark ? "#3B181E" : "#FEF2F2";
+    public static string DangerBorder => IsDark ? "#7F1D1D" : "#FECACA";
+    public static string Success => IsDark ? "#34D399" : "#047857";
+    public static string Warn => IsDark ? "#FBBF24" : "#B45309";
+    public static string WarnSoft => IsDark ? "#3A2C12" : "#FEF3C7";
+    public static string NodeBg => IsDark ? "#1E293B" : "#FFFFFF";
+    public static string NodeBorder => IsDark ? "#6366F1" : "#A5B4FC";
+    public static string NodeText => IsDark ? "#E0E7FF" : "#1E1B4B";
+    public static string Teal => IsDark ? "#2DD4BF" : "#14B8A6";
+    public static string TealText => IsDark ? "#2DD4BF" : "#0F766E";
+    public static string TealSoft => IsDark ? "#134E4A" : "#CCFBF1";
+    public static string TealBorder => IsDark ? "#14B8A6" : "#5EEAD4";
+    public static string SlateBorder => IsDark ? "#475569" : "#CBD5E1";
+    public static string RootBg => IsDark ? "#334155" : "#E2E8F0";
+    public static string TreeNodeBorder => IsDark ? "#818CF8" : "#6366F1";
 
     public static IBrush Br(string hex)
     {
@@ -37,14 +56,14 @@ public static class Ui
         return b;
     }
 
-    public static TextBlock T(string text, double size = 13, string color = Text,
+    public static TextBlock T(string text, double size = 13, string? color = null,
         FontWeight? weight = null, bool mono = false, bool wrap = false)
     {
         var tb = new TextBlock
         {
             Text = text,
             FontSize = size,
-            Foreground = Br(color),
+            Foreground = Br(color ?? Text),
             FontWeight = weight ?? FontWeight.Normal,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap
@@ -63,8 +82,8 @@ public static class Ui
             Padding = new Thickness(10, 6),
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1.5),
-            Background = Br(bg ?? (highlight ? Accent : "#FFFFFF")),
-            BorderBrush = Br(border ?? (highlight ? Accent : "#A5B4FC")),
+            Background = Br(bg ?? (highlight ? Accent : NodeBg)),
+            BorderBrush = Br(border ?? (highlight ? Accent : NodeBorder)),
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock
             {
@@ -72,7 +91,7 @@ public static class Ui
                 FontFamily = Mono,
                 FontSize = fontSize,
                 FontWeight = FontWeight.SemiBold,
-                Foreground = Br(highlight ? "#FFFFFF" : "#1E1B4B"),
+                Foreground = Br(highlight ? "#FFFFFF" : NodeText),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = 220
@@ -85,22 +104,23 @@ public static class Ui
         {
             Text = glyph,
             FontSize = 16,
-            Foreground = Br("#94A3B8"),
+            Foreground = Br(MutedLight),
             Margin = new Thickness(6, 0),
             VerticalAlignment = VerticalAlignment.Center
         };
 
-    public static TextBlock NullTag() => T("NULL", 12, "#94A3B8", FontWeight.SemiBold, mono: true);
+    public static TextBlock NullTag() => T("NULL", 12, MutedLight, FontWeight.SemiBold, mono: true);
 
-    public static TextBlock Placeholder(string text) => T(text, 13, "#94A3B8");
+    public static TextBlock Placeholder(string text) => T(text, 13, MutedLight);
 
     /// <summary>
     /// Цепочка узлов списка: [a] → [b] → … → NULL.
     /// highlight — индексы узлов (с нуля), которые выделяются цветом highlightColor.
     /// </summary>
     public static Control Chain(IReadOnlyList<string> items, string? headLabel = "L", int max = 60, bool compact = false,
-        ICollection<int>? highlight = null, string highlightColor = Accent)
+        ICollection<int>? highlight = null, string? highlightColor = null)
     {
+        highlightColor ??= Accent;
         var wrap = new WrapPanel { Orientation = Orientation.Horizontal };
         if (headLabel != null)
         {
@@ -132,8 +152,8 @@ public static class Ui
     {
         return new Border
         {
-            Background = Br("#F8FAFC"),
-            BorderBrush = Br("#E8ECF2"),
+            Background = Br(WellBg),
+            BorderBrush = Br(LineWell),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(14, 8),
@@ -150,10 +170,10 @@ public static class Ui
         };
     }
 
-    public static TextBlock Cell(string text, string color = Text, bool mono = false, bool bold = false,
+    public static TextBlock Cell(string text, string? color = null, bool mono = false, bool bold = false,
         bool right = false, bool wrap = true)
     {
-        var tb = T(text, 13, color, bold ? FontWeight.SemiBold : FontWeight.Normal, mono, wrap);
+        var tb = T(text, 13, color ?? Text, bold ? FontWeight.SemiBold : FontWeight.Normal, mono, wrap);
         tb.HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         tb.TextAlignment = right ? TextAlignment.Right : TextAlignment.Left;
         return tb;
@@ -169,13 +189,13 @@ public static class Ui
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions(widths) };
 
         grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        var headBg = new Border { Background = Br("#F8FAFC") };
+        var headBg = new Border { Background = Br(WellBg) };
         Grid.SetColumnSpan(headBg, cols);
         grid.Children.Add(headBg);
         for (int c = 0; c < cols; c++)
         {
             bool r = rightAlign != null && c < rightAlign.Length && rightAlign[c];
-            var h = T(headers[c], 12, "#475569", FontWeight.SemiBold, wrap: true);
+            var h = T(headers[c], 12, HeaderText, FontWeight.SemiBold, wrap: true);
             h.Margin = new Thickness(12, 9);
             h.HorizontalAlignment = r ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             h.TextAlignment = r ? TextAlignment.Right : TextAlignment.Left;
@@ -223,8 +243,10 @@ public static class Ui
     }
 
     /// <summary>Две горизонтальные полосы для сравнения двух времён.</summary>
-    public static Control Bars(double a, double b, double max, string colorA = Accent, string colorB = "#14B8A6")
+    public static Control Bars(double a, double b, double max, string? colorA = null, string? colorB = null)
     {
+        colorA ??= Accent;
+        colorB ??= Teal;
         const double width = 160;
         double wa = max > 0 ? Math.Max(2, a / max * width) : 2;
         double wb = max > 0 ? Math.Max(2, b / max * width) : 2;

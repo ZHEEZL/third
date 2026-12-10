@@ -5,18 +5,22 @@
         Width="1280" Height="820"
         MinWidth="900" MinHeight="560"
         WindowStartupLocation="CenterScreen"
-        Background="#F4F6FA">
+        Background="{DynamicResource WindowBg}">
 
     <Grid ColumnDefinitions="230,*">
 
         <!-- ================================================================ -->
         <!-- Боковая навигация                                                -->
         <!-- ================================================================ -->
-        <Border Grid.Column="0" Background="White" BorderBrush="#E3E7EF" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="22,24,22,8" Spacing="2">
-                    <TextBlock Text="Динамические структуры" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="Динамические структуры" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}"/>
                 </StackPanel>
+
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="10,10">
+                    <Button x:Name="ThemeToggleBtn" Classes="nav" Click="OnToggleTheme" Content="☾  Тёмная тема"/>
+                </Border>
                 
 
                 <ScrollViewer>
@@ -161,8 +165,8 @@
 
                             <Border x:Name="RpnResultBox" Classes="note">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Text="Результат:" FontSize="15" VerticalAlignment="Center" Foreground="#4338CA"/>
-                                    <SelectableTextBlock x:Name="RpnResultText" FontSize="22" FontWeight="Bold" Foreground="#3730A3"/>
+                                    <TextBlock Text="Результат:" FontSize="15" VerticalAlignment="Center" Foreground="{DynamicResource AccentText}"/>
+                                    <SelectableTextBlock x:Name="RpnResultText" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AccentTextStrong}"/>
                                 </StackPanel>
                             </Border>
 
@@ -333,11 +337,11 @@
                                            Text="Каждый трек — узел со ссылками Prev и Next. Переход назад/вперёд и удаление текущего трека — O(1), без сдвига элементов."/>
                             </StackPanel>
                             <StackPanel Spacing="12">
-                                <Border Background="#1E1B4B" CornerRadius="10" Padding="16,12">
+                                <Border Background="{DynamicResource PlayerBg}" CornerRadius="10" Padding="16,12">
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="СЕЙЧАС ИГРАЕТ" FontSize="11" FontWeight="SemiBold" Foreground="#A5B4FC"/>
+                                        <TextBlock Text="СЕЙЧАС ИГРАЕТ" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PlayerTitle}"/>
                                         <TextBlock x:Name="PlaylistNow" FontSize="18" FontWeight="Bold" Foreground="White" TextWrapping="Wrap"/>
-                                        <TextBlock x:Name="PlaylistLinks" FontSize="12" Foreground="#C7D2FE" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="PlaylistLinks" FontSize="12" Foreground="{DynamicResource PlayerSub}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -486,13 +490,13 @@
                                 <TextBlock Classes="cardTitle" Text="Функции" Margin="0,0,0,10"/>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Перевернуть список L" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <Button Grid.Column="2" Classes="op" Content="Выполнить" Click="OnFn1"/>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <StackPanel Grid.Column="1" Spacing="8">
                                         <TextBlock Text="Перенести последний элемент в начало или первый в конец" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -503,13 +507,13 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Количество различных элементов" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <Button Grid.Column="2" Classes="op" Content="Посчитать" Click="OnFn3"/>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="4" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="4" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <StackPanel Grid.Column="1" Spacing="8">
                                         <TextBlock Text="Удалить неуникальные элементы" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         <WrapPanel>
@@ -520,7 +524,7 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="5" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="5" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Вставить список сам в себя после первого вхождения x" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBox x:Name="Fn5X" Width="70" Text="30" Watermark="x"/>
@@ -529,7 +533,7 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="6" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="6" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Вставить E в упорядоченный по неубыванию список" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBox x:Name="Fn6E" Width="70" Text="25" Watermark="E"/>
@@ -538,7 +542,7 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="7" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="7" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Удалить все элементы E" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBox x:Name="Fn7E" Width="70" Text="20" Watermark="E"/>
@@ -547,7 +551,7 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="8" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="8" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Вставить F перед первым вхождением E" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBox x:Name="Fn8F" Width="70" Text="99" Watermark="F"/>
@@ -557,7 +561,7 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="9" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"><TextBlock Text="9" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/></Border>
                                     <StackPanel Grid.Column="1" Spacing="8">
                                         <TextBlock Text="Дописать к списку L список E (E считывается из файла)" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         <TextBox x:Name="ListsFileBox" Classes="mono" AcceptsReturn="True"
@@ -572,7 +576,7 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="10" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="10" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Разбить список на два по первому вхождению числа" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBox x:Name="Fn10X" Width="70" Text="30" Watermark="число"/>
@@ -581,13 +585,13 @@
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto" Margin="0,0,0,8">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="11" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="11" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Удвоить список (приписать в конец себя самого)" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <Button Grid.Column="2" Classes="op" Content="Удвоить" Click="OnFn11"/>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="34,*,Auto">
-                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="12" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="#4338CA"/></Border>
+                                    <Border Classes="note" Padding="0" Width="26" Height="26" CornerRadius="13" VerticalAlignment="Center"><TextBlock Text="12" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource AccentText}"/></Border>
                                     <TextBlock Grid.Column="1" Text="Поменять местами два элемента (по номерам позиций)" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBox x:Name="Fn12A" Width="60" Text="1" Watermark="№"/>
@@ -627,7 +631,7 @@
                                 <TextBox x:Name="TreeInputBox" Classes="mono" FontSize="15" Text="ABD*G***CE**FH**J**" KeyDown="OnTreeKeyDown"/>
                                 <Button Grid.Column="1" Classes="primary" Margin="8,0,0,0" Content="Построить" Click="OnBuildTree"/>
                             </Grid>
-                            <TextBlock x:Name="TreeError" Foreground="#DC2626" IsVisible="False" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TreeError" Foreground="{DynamicResource ErrorText}" IsVisible="False" TextWrapping="Wrap"/>
                             <Border Classes="well" Padding="10">
                                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="520">
                                     <Canvas x:Name="TreeCanvas" HorizontalAlignment="Center"/>

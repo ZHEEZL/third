@@ -14,6 +14,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using third.Models;
 using Path = System.IO.Path;
 
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
     private string _stackFile = "";
     private string _stackBenchTsv = "";
     private string _rpnFile = "";
+    private bool _infixHasError;
 
     // Часть 2
     private readonly CustomQueue<string> _customQueue = new();
@@ -178,6 +180,37 @@ public partial class MainWindow : Window
             nav.Classes.Set("active", nav == btn);
     }
 
+    private void OnToggleTheme(object? sender, RoutedEventArgs e)
+    {
+        if (Application.Current == null) return;
+        bool nextDark = !Ui.IsDark;
+        Application.Current.RequestedThemeVariant = nextDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        if (sender is Button btn)
+            btn.Content = nextDark ? "☀  Светлая тема" : "☾  Тёмная тема";
+        RefreshThemeVisuals();
+    }
+
+    private void RefreshThemeVisuals()
+    {
+        RenderStack();
+        RunStackFile();
+        EvaluatePostfix();
+        ConvertInfix();
+        RenderQueues();
+        RunQueueFile();
+        RenderPlaylist();
+        RenderBrowser();
+        RenderSpooler();
+        RenderTrie();
+        RenderList();
+        BuildTree();
+
+        StackResultBox.Background = Ui.Br(Ui.AccentSoft);
+        StackResultText.Foreground = Ui.Br(Ui.AccentDark);
+        QueueResultBox.Background = Ui.Br(Ui.AccentSoft);
+        QueueResultText.Foreground = Ui.Br(Ui.AccentDark);
+    }
+
     // =====================================================================
     // ЧАСТЬ 1. СТЕК
     // =====================================================================
@@ -192,8 +225,8 @@ public partial class MainWindow : Window
             StackVisual.Children.Add(new Border
             {
                 Width = 160, Height = 60, CornerRadius = new CornerRadius(8),
-                BorderBrush = Ui.Br("#CBD5E1"), BorderThickness = new Thickness(1.5),
-                Child = new TextBlock { Text = "стек пуст", Foreground = Ui.Br("#94A3B8"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                BorderBrush = Ui.Br(Ui.SlateBorder), BorderThickness = new Thickness(1.5),
+                Child = new TextBlock { Text = "стек пуст", Foreground = Ui.Br(Ui.MutedLight), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             });
         }
 
@@ -217,11 +250,11 @@ public partial class MainWindow : Window
             StackVisual.Children.Add(Ui.T($"… и ещё {items.Count - shown}", 12, Ui.Muted));
 
         var floor = new Grid { ColumnDefinitions = new ColumnDefinitions("1.4*,3*,1.4*") };
-        var bar = new Border { Height = 5, CornerRadius = new CornerRadius(3), Background = Ui.Br("#94A3B8"), Margin = new Thickness(-10, 2, -10, 0) };
+        var bar = new Border { Height = 5, CornerRadius = new CornerRadius(3), Background = Ui.Br(Ui.MutedLight), Margin = new Thickness(-10, 2, -10, 0) };
         Grid.SetColumn(bar, 1);
         floor.Children.Add(bar);
         StackVisual.Children.Add(floor);
-        StackVisual.Children.Add(new TextBlock { Text = "дно", FontSize = 11, Foreground = Ui.Br("#94A3B8"), HorizontalAlignment = HorizontalAlignment.Center });
+        StackVisual.Children.Add(new TextBlock { Text = "дно", FontSize = 11, Foreground = Ui.Br(Ui.MutedLight), HorizontalAlignment = HorizontalAlignment.Center });
     }
 
     private void StackDone(string text, bool error = false)
@@ -478,11 +511,11 @@ public partial class MainWindow : Window
             node.Padding = new Thickness(6, 4);
             stack.Children.Add(node);
         }
-        stack.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Ui.Br("#64748B") });
+        stack.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Ui.Br(Ui.Muted) });
 
         var token = Ui.T(step.Token, 15, Ui.Accent, FontWeight.Bold, mono: true);
         token.HorizontalAlignment = HorizontalAlignment.Center;
-        var arrow = Ui.T("↓", 14, "#94A3B8");
+        var arrow = Ui.T("↓", 14, Ui.MutedLight);
         arrow.HorizontalAlignment = HorizontalAlignment.Center;
 
         var grid = new Grid
@@ -516,6 +549,7 @@ public partial class MainWindow : Window
         {
             var trace = new List<ShuntStep>();
             string postfix = RpnCalculator.InfixToPostfix(InfixBox.Text ?? "", trace);
+            _infixHasError = false;
             InfixResultText.Foreground = Ui.Br(Ui.AccentDark);
             InfixResultText.Text = postfix;
 
@@ -531,6 +565,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            _infixHasError = true;
             InfixResultText.Foreground = Ui.Br(Ui.Danger);
             InfixResultText.Text = ex.Message;
             ShuntTable.Child = null;
@@ -539,7 +574,7 @@ public partial class MainWindow : Window
 
     private void OnUseConvertedPostfix(object? sender, RoutedEventArgs e)
     {
-        if (InfixResultText.Foreground == Ui.Br(Ui.Danger)) return;
+        if (_infixHasError) return;
         PostfixBox.Text = InfixResultText.Text;
         EvaluatePostfix();
     }
@@ -562,7 +597,7 @@ public partial class MainWindow : Window
             panel.Children.Add(Ui.Table(new[] { "Токенов N", "Вычисление, мс", "нс на токен", "Перевод инфикс → постфикс, мс" },
                 "*,*,*,*", cells, rightAlign: new[] { true, true, true, true }));
             double grow = points[^1].EvalMs / Math.Max(points[0].EvalMs, 1e-6);
-            panel.Children.Add(Ui.T($"N вырос в {points[^1].N / points[0].N} раз, время вычисления — в {grow:0} раз. Время на один токен держится около {points[^1].NsPerToken:0} нс, значит T(N) растёт линейно.",
+            panel.Children.Add(Ui.T($"N вырос в {points[^1].N / points[0].N} раз, время вычисления — в {grow:0} раз. Время на один токен не растёт с ростом N (при максимальном N около {points[^1].NsPerToken:0} нс), значит T(N) растёт не быстрее линейного. Небольшое снижение на малых N — прогрев JIT и накладные расходы.",
                 13, Ui.Muted, wrap: true));
             RpnComplexityTable.Child = panel;
         }
@@ -615,7 +650,7 @@ public partial class MainWindow : Window
             int shown = Math.Min(std.Count, 30);
             for (int i = 0; i < shown; i++)
             {
-                var cell = Ui.Node(std[i], bg: i == 0 ? "#CCFBF1" : "#FFFFFF", border: "#5EEAD4");
+                var cell = Ui.Node(std[i], bg: i == 0 ? Ui.TealSoft : Ui.NodeBg, border: Ui.TealBorder);
                 cell.CornerRadius = new CornerRadius(i == 0 ? 8 : 0, i == shown - 1 ? 8 : 0, i == shown - 1 ? 8 : 0, i == 0 ? 8 : 0);
                 cell.Margin = new Thickness(i == 0 ? 0 : -1.5, 0, 0, 0);
                 QueueVisualStd.Children.Add(cell);
@@ -707,7 +742,7 @@ public partial class MainWindow : Window
             QueueRunStats.Children.Add(Ui.Stat("Команд", Ui.N(tokens.Length)));
             QueueRunStats.Children.Add(Ui.Stat("Считывание файла", $"{Ui.Ms(sw.Elapsed.TotalMilliseconds)} мс"));
             QueueRunStats.Children.Add(Ui.Stat("Своя очередь", $"{Ui.Ms(cMs)} мс", Ui.Accent));
-            QueueRunStats.Children.Add(Ui.Stat("Queue<T>", $"{Ui.Ms(sMs)} мс", "#0F766E"));
+            QueueRunStats.Children.Add(Ui.Stat("Queue<T>", $"{Ui.Ms(sMs)} мс", Ui.TealText));
 
             var shown = rows.Take(500).ToList();
             var cells = shown.Select(r => new Control[]
@@ -746,7 +781,7 @@ public partial class MainWindow : Window
             var results = await Task.Run(() => QueueCommandProcessor.RunBenchmarks(tmp));
 
             QueueBenchTables.Children.Clear();
-            QueueBenchTables.Children.Add(Ui.Legend((Ui.Accent, "своя очередь (связный список)"), ("#14B8A6", "Queue<T>")));
+            QueueBenchTables.Children.Add(Ui.Legend((Ui.Accent, "своя очередь (связный список)"), (Ui.Teal, "Queue<T>")));
 
             var tsv = new StringBuilder();
             QueueBenchmarkResult? maxRow = null;
@@ -772,7 +807,7 @@ public partial class MainWindow : Window
                     Ui.Cell(Ui.N(r.Ops), right: true),
                     Ui.Cell(Ui.Ms(r.ReadMs), mono: true, right: true),
                     Ui.Cell(Ui.Ms(r.CustomMs), Ui.Accent, mono: true, bold: true, right: true),
-                    Ui.Cell(Ui.Ms(r.StdMs), "#0F766E", mono: true, bold: true, right: true),
+                    Ui.Cell(Ui.Ms(r.StdMs), Ui.TealText, mono: true, bold: true, right: true),
                     Ui.Cell(Ui.Ms(r.DiffMs), mono: true, right: true),
                     Ui.Cell($"{r.Ratio:0.0}× · {r.Faster} быстрее", Ui.Muted),
                     Ui.Bars(r.CustomMs, r.StdMs, max)
@@ -859,8 +894,8 @@ public partial class MainWindow : Window
                 Margin = new Thickness(0, 4),
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1.5),
-                BorderBrush = Ui.Br(isCur ? Ui.Accent : "#C7D2FE"),
-                Background = Ui.Br(isCur ? Ui.Accent : "#FFFFFF"),
+                BorderBrush = Ui.Br(isCur ? Ui.Accent : Ui.NodeBorder),
+                Background = Ui.Br(isCur ? Ui.Accent : Ui.NodeBg),
                 Child = new StackPanel
                 {
                     Children =
@@ -953,9 +988,9 @@ public partial class MainWindow : Window
         {
             var (bg, border, tag) = job.Priority switch
             {
-                1 => ("#FEF2F2", "#FCA5A5", "срочно"),
-                2 => ("#EEF2FF", "#A5B4FC", "обычный"),
-                _ => ("#F8FAFC", "#CBD5E1", "низкий")
+                1 => (Ui.DangerSoft, Ui.DangerBorder, "срочно"),
+                2 => (Ui.AccentSoft, Ui.NodeBorder, "обычный"),
+                _ => (Ui.WellBg, Ui.SlateBorder, "низкий")
             };
             var cancel = new Button { Content = "✕", Classes = { "ghost", "small" }, Tag = job.JobId, Padding = new Thickness(7, 1), MinHeight = 22, FontSize = 11 };
             cancel.Click += OnSpoolerCancel;
@@ -1105,7 +1140,7 @@ public partial class MainWindow : Window
             {
                 StartPoint = new Point(pad + a.X + nodeD, pad + a.Y + nodeD / 2),
                 EndPoint = new Point(pad + b.X, pad + b.Y + nodeD / 2),
-                Stroke = Ui.Br(b.OnPath ? Ui.Accent : "#94A3B8"),
+                Stroke = Ui.Br(b.OnPath ? Ui.Accent : Ui.MutedLight),
                 StrokeThickness = b.OnPath ? 2 : 1.4
             });
         }
@@ -1119,8 +1154,8 @@ public partial class MainWindow : Window
                 Width = nodeD,
                 Height = nodeD,
                 CornerRadius = new CornerRadius(nodeD / 2),
-                Background = Ui.Br(p.OnPath && !root ? Ui.Accent : root ? "#E2E8F0" : end ? Ui.AccentSoft : "#FFFFFF"),
-                BorderBrush = Ui.Br(end ? Ui.AccentDark : p.OnPath && !root ? Ui.Accent : "#94A3B8"),
+                Background = Ui.Br(p.OnPath && !root ? Ui.Accent : root ? Ui.RootBg : end ? Ui.AccentSoft : Ui.NodeBg),
+                BorderBrush = Ui.Br(end ? Ui.AccentDark : p.OnPath && !root ? Ui.Accent : Ui.MutedLight),
                 BorderThickness = new Thickness(end ? 2.5 : 1.5),
                 Child = new TextBlock
                 {
@@ -1194,11 +1229,11 @@ public partial class MainWindow : Window
         {
             var col = new StackPanel { Spacing = 3 };
             col.Children.Add(Ui.Node(items[i].ToString()));
-            var idx = Ui.T((i + 1).ToString(), 11, "#94A3B8");
+            var idx = Ui.T((i + 1).ToString(), 11, Ui.MutedLight);
             idx.HorizontalAlignment = HorizontalAlignment.Center;
             col.Children.Add(idx);
             ListVisual.Children.Add(col);
-            ListVisual.Children.Add(new TextBlock { Text = "→", FontSize = 16, Foreground = Ui.Br("#94A3B8"), Margin = new Thickness(6, 6, 6, 0) });
+            ListVisual.Children.Add(new TextBlock { Text = "→", FontSize = 16, Foreground = Ui.Br(Ui.MutedLight), Margin = new Thickness(6, 6, 6, 0) });
         }
         if (items.Count > 80) ListVisual.Children.Add(Ui.T($"… ещё {items.Count - 80}  →", 12, Ui.Muted));
         var nullTag = Ui.NullTag();
@@ -1238,8 +1273,8 @@ public partial class MainWindow : Window
         ListHistory.Children.Insert(0, new Border
         {
             Classes = { "well" },
-            Background = Ui.Br(error ? Ui.DangerSoft : "#F8FAFC"),
-            BorderBrush = Ui.Br(error ? "#FECACA" : "#E8ECF2"),
+            Background = Ui.Br(error ? Ui.DangerSoft : Ui.WellBg),
+            BorderBrush = Ui.Br(error ? Ui.DangerBorder : Ui.LineWell),
             Child = panel
         });
         while (ListHistory.Children.Count > 12) ListHistory.Children.RemoveAt(ListHistory.Children.Count - 1);
@@ -1588,7 +1623,7 @@ public partial class MainWindow : Window
                 {
                     StartPoint = new Point(fromX, p.Y + nodeH - 13),
                     EndPoint = new Point(c.X + nodeW / 2, c.Y),
-                    Stroke = Ui.Br("#64748B"),
+                    Stroke = Ui.Br(Ui.Muted),
                     StrokeThickness = 1.6
                 });
             }
@@ -1602,11 +1637,11 @@ public partial class MainWindow : Window
             {
                 var cell = new Border
                 {
-                    BorderBrush = Ui.Br("#A5B4FC"),
+                    BorderBrush = Ui.Br(Ui.NodeBorder),
                     BorderThickness = new Thickness(left ? 0 : 1, 1, 0, 0),
                     Child = child != null
-                        ? new Ellipse { Width = 7, Height = 7, Fill = Ui.Br("#1E1B4B"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
-                        : new TextBlock { Text = "NULL", FontSize = 8, Foreground = Ui.Br("#94A3B8"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                        ? new Ellipse { Width = 7, Height = 7, Fill = Ui.Br(Ui.NodeText), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                        : new TextBlock { Text = "NULL", FontSize = 8, Foreground = Ui.Br(Ui.MutedLight), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
                 };
                 Grid.SetColumn(cell, left ? 0 : 1);
                 return cell;
@@ -1616,8 +1651,8 @@ public partial class MainWindow : Window
             {
                 Width = nodeW,
                 Height = nodeH,
-                Background = Ui.Br("#FFFFFF"),
-                BorderBrush = Ui.Br("#6366F1"),
+                Background = Ui.Br(Ui.NodeBg),
+                BorderBrush = Ui.Br(Ui.TreeNodeBorder),
                 BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(8),
                 ClipToBounds = true,
@@ -1626,7 +1661,7 @@ public partial class MainWindow : Window
                     RowDefinitions = new RowDefinitions("*,20"),
                     Children =
                     {
-                        new TextBlock { Text = node.Value.ToString(), FontSize = 17, FontWeight = FontWeight.Bold, Foreground = Ui.Br("#1E1B4B"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = node.Value.ToString(), FontSize = 17, FontWeight = FontWeight.Bold, Foreground = Ui.Br(Ui.NodeText), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                         WithRow(new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Children = { Half(node.Left, true), Half(node.Right, false) } }, 1)
                     }
                 }
